@@ -4,8 +4,10 @@ import { PlaylistsParams, PlaylistsResponse } from "@/types/api/playlists";
 import { axiosInstance } from "@/utils/api";
 import { Card, CardFooter, Image, Spinner } from "@nextui-org/react";
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
-export default function HomePage() {
+export default function PlaylistsPage() {
+  const router = useRouter();
   const { data, isLoading } = useQuery({
     queryKey: ["playlists"],
     queryFn: async () => {
@@ -31,13 +33,18 @@ export default function HomePage() {
     },
   });
 
-  console.log(data);
-
   return (
     <div className="w-full min-h-full flex flex-col gap-12">
-      <div className="w-full grid gap-8 p-24 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+      <div className="w-full grid gap-8 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 px-[12px] py-[24px]">
         {data?.items.map((item) => (
-          <Card isPressable isFooterBlurred key={item.id}>
+          <Card
+            isPressable
+            isFooterBlurred
+            key={item.id}
+            onClick={() => {
+              router.push(`/playlists/${item.id}`);
+            }}
+          >
             <Image
               removeWrapper
               className="z-0 w-full h-full object-cover"
