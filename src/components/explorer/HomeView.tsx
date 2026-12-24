@@ -8,6 +8,7 @@ import {
   PinOff20Regular,
   Play20Regular,
   TabAdd20Regular,
+  WindowNew20Regular,
   Video20Regular,
   DataBarVertical20Regular,
   Delete20Regular,
@@ -54,6 +55,7 @@ function QuickTile({ p, cmd, pinned }: { p: Playlist; cmd: Commands; pinned: boo
         menu.open(e, [
           { label: "열기", icon: <FolderOpen20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }) },
           { label: "새 탭에서 열기", icon: <TabAdd20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newTab: true }) },
+      { label: "새 창에서 열기", icon: <WindowNew20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newWindow: true }) },
           {
             label: "모두 재생",
             icon: <Play20Regular />,
@@ -155,8 +157,8 @@ export function HomeView({ cmd }: { cmd: Commands }) {
           <div className="flex flex-col">
             <div className="flex h-8 items-center border-b border-[var(--stroke)] px-2 text-[12px] text-fg2">
               <span className="flex-1">이름</span>
-              <span className="w-[180px]">위치</span>
-              <span className="w-[170px]">사용한 날짜</span>
+              <span className="hidden w-[180px] sm:block">위치</span>
+              <span className="w-[150px] shrink-0 sm:w-[170px]">사용한 날짜</span>
             </div>
             {recent.slice(0, 15).map((r) => (
               <button
@@ -177,8 +179,8 @@ export function HomeView({ cmd }: { cmd: Commands }) {
                   )}
                   <span className="truncate">{r.title}</span>
                 </span>
-                <span className="w-[180px] truncate text-fg2">{r.videoId ? m.titles.get(r.playlistId) ?? "" : "내 플레이리스트"}</span>
-                <span className="w-[170px] text-fg2">{formatDate(r.at)}</span>
+                <span className="hidden w-[180px] truncate text-fg2 sm:block">{r.videoId ? m.titles.get(r.playlistId) ?? "" : "내 플레이리스트"}</span>
+                <span className="w-[150px] shrink-0 truncate text-fg2 sm:w-[170px]">{formatDate(r.at)}</span>
               </button>
             ))}
           </div>

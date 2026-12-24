@@ -10,6 +10,9 @@ import {
   SignOut20Regular,
   Home24Regular,
   Globe24Regular,
+  ArrowDownload20Regular,
+  ShareIos20Regular,
+  AddSquare24Regular,
 } from "@fluentui/react-icons";
 import { useAtom, useAtomValue, useStore } from "jotai";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
@@ -20,8 +23,47 @@ import { recentAtom, sessionAtom, startMenuOpenAtom } from "@/store/atoms";
 import { AboutDialog, SettingsDialog, ShortcutsDialog } from "../explorer/dialogs";
 import { AppIcon, FolderIcon, PlayerAppIcon, RecycleBinIcon, Thumb } from "../icons";
 import { navigateExplorer, showWindow } from "./nav";
-import { TASKBAR_H } from "./Window";
 import { resetDemoData } from "@/lib/backend/demo";
+import { useInstall } from "@/hooks/install";
+import { Dialog } from "./Dialog";
+
+function IosInstallDialog({ close }: { close: () => void }) {
+  return (
+    <Dialog
+      title="홈 화면에 추가"
+      // eslint-disable-next-line @next/next/no-img-element
+      icon={<img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-[10px]" />}
+      onClose={close}
+      footer={
+        <button className="btn btn-accent" onClick={close}>
+          확인
+        </button>
+      }
+    >
+      <p className="text-fg2">Safari에서 홈 화면에 추가하면 주소 표시줄 없이 앱처럼 전체 화면으로 실행됩니다.</p>
+      <ol className="mt-4 space-y-3 text-[13.5px]">
+        <li className="flex items-center gap-3">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[12px] font-semibold text-[var(--on-accent)]">1</span>
+          <span>
+            아래(또는 위) 막대의 <ShareIos20Regular className="mx-0.5 inline -translate-y-px text-accent" /> <b>공유</b> 단추를 누릅니다.
+          </span>
+        </li>
+        <li className="flex items-center gap-3">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[12px] font-semibold text-[var(--on-accent)]">2</span>
+          <span>
+            <AddSquare24Regular className="mx-0.5 inline h-5 w-5 -translate-y-px" /> <b>홈 화면에 추가</b>를 고릅니다.
+          </span>
+        </li>
+        <li className="flex items-center gap-3">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[12px] font-semibold text-[var(--on-accent)]">3</span>
+          <span>
+            오른쪽 위 <b>추가</b>를 누르면 끝!
+          </span>
+        </li>
+      </ol>
+    </Dialog>
+  );
+}
 
 export interface StartMenuHandle {
   focusSearch: () => void;
@@ -42,6 +84,7 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const install = useInstall();
 
   useImperativeHandle(ref, () => ({
     focusSearch: () => {
@@ -109,9 +152,9 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
       ref={panel}
       className="acrylic anim-start fixed z-[850] flex w-[640px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-[8px]"
       style={{
-        bottom: TASKBAR_H + 12,
-        left: "max(8px, calc(50% - 320px))",
-        height: "min(720px, calc(100vh - 80px))",
+        bottom: "calc(var(--taskbar-h) + 12px)",
+        left: "max(calc(8px + var(--sal)), calc(50% - 320px))",
+        height: "min(720px, calc(100dvh - var(--taskbar-h) - var(--sat) - 24px))",
         background: "var(--menu)",
         boxShadow: "var(--shadow-menu)",
       }}
@@ -219,7 +262,7 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
         )}
       </div>
 
-      <div className="flex h-16 shrink-0 items-center justify-between border-t border-[var(--stroke)] px-10" style={{ background: "var(--stroke-soft)" }}>
+      <div className="flex h-16 shrink-0 items-center justify-between border-t border-[var(--stroke)] px-5 sm:px-10" style={{ background: "var(--stroke-soft)" }}>
         <div className="flex items-center gap-3">
           {session?.user.avatar ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -234,6 +277,22 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
             {mode === "demo" && <span className="ml-2 chip">데모</span>}
           </span>
         </div>
+        <span className="flex-1" />
+        {install.available && (
+          <button
+            className="tool mr-1"
+            title="이 기기에 앱으로 설치"
+            onClick={async () => {
+              if (install.ios) {
+                done();
+                dialog((close) => <IosInstallDialog close={() => close()} />);
+              } else if (await install.install()) done();
+            }}
+          >
+            <ArrowDownload20Regular />
+            <span className="hidden sm:inline">앱 설치</span>
+          </button>
+        )}
         <button
           className="icon-btn"
           aria-label="전원"

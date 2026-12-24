@@ -183,7 +183,7 @@ export const AddressBar = forwardRef<AddressBarHandle>(function AddressBar(_, re
               (e.target as HTMLInputElement).blur();
             }
             if (e.key === "Enter" || e.key === "ArrowDown") {
-              (document.querySelector("[data-content-view]") as HTMLElement | null)?.focus();
+              ((e.target as HTMLElement).closest("[data-win]")?.querySelector("[data-content-view]") as HTMLElement | null)?.focus();
             }
           }}
           aria-label="검색"

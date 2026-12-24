@@ -84,6 +84,9 @@ importers:
       prettier:
         specifier: 3.0.3
         version: 3.0.3
+      sharp:
+        specifier: 0.33.5
+        version: 0.33.5
       storybook:
         specifier: ^8.0.0
         version: 8.6.20(prettier@3.0.3)
@@ -5598,7 +5601,7 @@ snapshots:
   '@pkgjs/parseargs@0.11.0':
     optional: true
 
-  '@pmmmwh/react-refresh-webpack-plugin@0.5.17(react-refresh@0.14.2)(type-fest@2.19.0)(webpack-hot-middleware@2.26.1)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))':
+  '@pmmmwh/react-refresh-webpack-plugin@0.5.17(react-refresh@0.14.2)(type-fest@2.19.0)(webpack-hot-middleware@2.26.1)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))':
     dependencies:
       ansi-html: 0.0.9
       core-js-pure: 3.52.0
@@ -5606,7 +5609,7 @@ snapshots:
       html-entities: 2.6.1
       loader-utils: 2.0.4
       react-refresh: 0.14.2
-      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       source-map: 0.7.6
       webpack: 5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)
     optionalDependencies:
@@ -5733,7 +5736,7 @@ snapshots:
       case-sensitive-paths-webpack-plugin: 2.4.0
       cjs-module-lexer: 1.4.3
       constants-browserify: 1.0.0
-      css-loader: 6.11.0(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      css-loader: 6.11.0(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       es-module-lexer: 1.7.0
       fork-ts-checker-webpack-plugin: 8.0.0(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       html-webpack-plugin: 5.6.8(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
@@ -5742,7 +5745,7 @@ snapshots:
       process: 0.11.10
       semver: 7.8.6
       storybook: 8.6.20(prettier@3.0.3)
-      style-loader: 3.3.4(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      style-loader: 3.3.4(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       terser-webpack-plugin: 5.6.1(esbuild@0.25.12)(postcss@8.5.35)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       ts-dedent: 2.3.0
       url: 0.11.4
@@ -5857,30 +5860,30 @@ snapshots:
       '@babel/preset-react': 7.29.17(@babel/core@7.29.21)
       '@babel/preset-typescript': 7.29.17(@babel/core@7.29.21)
       '@babel/runtime': 7.29.20
-      '@pmmmwh/react-refresh-webpack-plugin': 0.5.17(react-refresh@0.14.2)(type-fest@2.19.0)(webpack-hot-middleware@2.26.1)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      '@pmmmwh/react-refresh-webpack-plugin': 0.5.17(react-refresh@0.14.2)(type-fest@2.19.0)(webpack-hot-middleware@2.26.1)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       '@storybook/builder-webpack5': 8.6.20(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)(storybook@8.6.20(prettier@3.0.3))(typescript@5.9.3)
       '@storybook/preset-react-webpack': 8.6.20(@storybook/test@8.6.20(storybook@8.6.20(prettier@3.0.3)))(esbuild@0.25.12)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sharp@0.33.5)(storybook@8.6.20(prettier@3.0.3))(typescript@5.9.3)
       '@storybook/react': 8.6.20(@storybook/test@8.6.20(storybook@8.6.20(prettier@3.0.3)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@8.6.20(prettier@3.0.3))(typescript@5.9.3)
       '@storybook/test': 8.6.20(storybook@8.6.20(prettier@3.0.3))
       '@types/semver': 7.8.0
-      babel-loader: 9.2.1(@babel/core@7.29.21)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
-      css-loader: 6.11.0(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      babel-loader: 9.2.1(@babel/core@7.29.21)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
+      css-loader: 6.11.0(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       find-up: 5.0.0
       image-size: 1.2.1
       loader-utils: 3.3.1
       next: 14.2.35(@babel/core@7.29.21)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      node-polyfill-webpack-plugin: 2.0.1(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      node-polyfill-webpack-plugin: 2.0.1(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       pnp-webpack-plugin: 1.7.0(typescript@5.9.3)
       postcss: 8.5.35
-      postcss-loader: 8.2.2(postcss@8.5.35)(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      postcss-loader: 8.2.2(postcss@8.5.35)(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       react-refresh: 0.14.2
       resolve-url-loader: 5.0.0
-      sass-loader: 14.2.1(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      sass-loader: 14.2.1(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       semver: 7.8.6
       storybook: 8.6.20(prettier@3.0.3)
-      style-loader: 3.3.4(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      style-loader: 3.3.4(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       styled-jsx: 5.1.7(@babel/core@7.29.21)(react@18.3.1)
       ts-dedent: 2.3.0
       tsconfig-paths: 4.2.0
@@ -5922,7 +5925,7 @@ snapshots:
     dependencies:
       '@storybook/core-webpack': 8.6.20(storybook@8.6.20(prettier@3.0.3))
       '@storybook/react': 8.6.20(@storybook/test@8.6.20(storybook@8.6.20(prettier@3.0.3)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@8.6.20(prettier@3.0.3))(typescript@5.9.3)
-      '@storybook/react-docgen-typescript-plugin': 1.0.6--canary.9.0c3f3b7.0(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      '@storybook/react-docgen-typescript-plugin': 1.0.6--canary.9.0c3f3b7.0(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       '@types/semver': 7.8.0
       find-up: 5.0.0
       magic-string: 0.30.21
@@ -5961,7 +5964,7 @@ snapshots:
     dependencies:
       storybook: 8.6.20(prettier@3.0.3)
 
-  '@storybook/react-docgen-typescript-plugin@1.0.6--canary.9.0c3f3b7.0(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))':
+  '@storybook/react-docgen-typescript-plugin@1.0.6--canary.9.0c3f3b7.0(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))':
     dependencies:
       debug: 4.4.3
       endent: 2.1.0
@@ -6666,11 +6669,11 @@ snapshots:
 
   axobject-query@4.1.0: {}
 
-  babel-loader@9.2.1(@babel/core@7.29.21)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)):
+  babel-loader@9.2.1(@babel/core@7.29.21)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)):
     dependencies:
       '@babel/core': 7.29.21
       find-cache-dir: 4.0.0
-      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       webpack: 5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)
 
   babel-plugin-polyfill-corejs2@0.4.17(@babel/core@7.29.21):
@@ -6905,13 +6908,11 @@ snapshots:
     dependencies:
       color-name: 1.1.4
       simple-swizzle: 0.2.4
-    optional: true
 
   color@4.2.3:
     dependencies:
       color-convert: 2.0.1
       color-string: 1.9.1
-    optional: true
 
   colorette@2.0.20: {}
 
@@ -7003,7 +7004,7 @@ snapshots:
       randombytes: 2.1.0
       randomfill: 1.0.4
 
-  css-loader@6.11.0(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)):
+  css-loader@6.11.0(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)):
     dependencies:
       icss-utils: 5.1.0(postcss@8.5.35)
       postcss: 8.5.35
@@ -7087,8 +7088,7 @@ snapshots:
       inherits: 2.0.4
       minimalistic-assert: 1.0.1
 
-  detect-libc@2.1.2:
-    optional: true
+  detect-libc@2.1.2: {}
 
   didyoumean@1.2.2: {}
 
@@ -7917,8 +7917,7 @@ snapshots:
 
   is-arrayish@0.2.1: {}
 
-  is-arrayish@0.3.4:
-    optional: true
+  is-arrayish@0.3.4: {}
 
   is-async-function@2.1.1:
     dependencies:
@@ -8258,10 +8257,10 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  minimizer-webpack-plugin@5.16.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)):
+  minimizer-webpack-plugin@5.16.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)):
     dependencies:
       jest-worker: 27.5.1
-      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       terser: 5.51.4
       webpack: 5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)
     optionalDependencies:
@@ -8326,7 +8325,7 @@ snapshots:
       object.entries: 1.1.9
       semver: 6.3.2
 
-  node-polyfill-webpack-plugin@2.0.1(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)):
+  node-polyfill-webpack-plugin@2.0.1(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)):
     dependencies:
       assert: 2.1.0
       browserify-zlib: 0.2.0
@@ -8576,7 +8575,7 @@ snapshots:
       jiti: 1.21.7
       postcss: 8.5.35
 
-  postcss-loader@8.2.2(postcss@8.5.35)(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)):
+  postcss-loader@8.2.2(postcss@8.5.35)(typescript@5.9.3)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)):
     dependencies:
       cosmiconfig: 9.0.2(typescript@5.9.3)
       jiti: 2.7.0
@@ -8907,7 +8906,7 @@ snapshots:
       es-errors: 1.3.0
       is-regex: 1.2.1
 
-  sass-loader@14.2.1(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)):
+  sass-loader@14.2.1(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)):
     dependencies:
       neo-async: 2.6.2
     optionalDependencies:
@@ -8923,7 +8922,7 @@ snapshots:
       ajv: 6.15.0
       ajv-keywords: 3.5.2(ajv@6.15.0)
 
-  schema-utils@4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)):
+  schema-utils@4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
@@ -8991,7 +8990,6 @@ snapshots:
       '@img/sharp-wasm32': 0.33.5
       '@img/sharp-win32-ia32': 0.33.5
       '@img/sharp-win32-x64': 0.33.5
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:
@@ -9032,7 +9030,6 @@ snapshots:
   simple-swizzle@0.2.4:
     dependencies:
       is-arrayish: 0.3.4
-    optional: true
 
   slash@3.0.0: {}
 
@@ -9169,7 +9166,7 @@ snapshots:
 
   strip-json-comments@3.1.1: {}
 
-  style-loader@3.3.4(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)):
+  style-loader@3.3.4(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)):
     dependencies:
       webpack: 5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)
 
@@ -9243,7 +9240,7 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
-      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       terser: 5.51.4
       webpack: 5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)
     optionalDependencies:
@@ -9473,7 +9470,7 @@ snapshots:
       memfs: 3.5.3
       mime-types: 2.1.35
       range-parser: 1.3.0
-      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
     optionalDependencies:
       webpack: 5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)
 
@@ -9500,8 +9497,8 @@ snapshots:
       events: 3.3.0
       graceful-fs: 4.2.12
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.16.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
-      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35))
+      minimizer-webpack-plugin: 5.16.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5)(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
+      schema-utils: 4.8.7(webpack@5.114.2(esbuild@0.25.12)(postcss@8.5.35)(sharp@0.33.5))
       tapable: 2.3.6
       watchpack: 2.8.1
       webpack-sources: 3.8.1

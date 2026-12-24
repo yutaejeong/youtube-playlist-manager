@@ -12,6 +12,7 @@ import {
   PinOff20Regular,
   Play20Regular,
   TabAdd20Regular,
+  WindowNew20Regular,
   ClipboardPaste20Regular,
 } from "@fluentui/react-icons";
 import { useSetAtom } from "jotai";
@@ -134,6 +135,7 @@ export function NavPane({ cmd }: { cmd: Commands }) {
     menu.open(e, [
       { label: "열기", icon: <FolderOpen20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }) },
       { label: "새 탭에서 열기", icon: <TabAdd20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newTab: true }) },
+      { label: "새 창에서 열기", icon: <WindowNew20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newWindow: true }) },
       {
         label: "모두 재생",
         icon: <Play20Regular />,

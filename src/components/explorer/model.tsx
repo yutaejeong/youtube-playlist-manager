@@ -1,19 +1,20 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
+import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
+import { openExplorerWindow } from "../shell/nav";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { qk, useAllItems, useMode, usePlaylistItems, usePlaylistMeta, usePlaylists } from "@/hooks/data";
 import type { BinEntry, Entry, Loc, Playlist, PlaylistItem, SortKey, SortState } from "@/lib/types";
 import {
-  activeTabIdAtom,
   binAtom,
+  explorerTabsAtom,
   newTab,
   recentAtom,
   sessionAtom,
   settingsAtom,
-  tabsAtom,
   type TabState,
+  type WinId,
 } from "@/store/atoms";
 
 /** 전체 색인(모든 플레이리스트 항목 불러오기) 사용 여부 */
@@ -116,9 +117,31 @@ export function entryTitle(e: Entry) {
   return e.kind === "video" ? e.item.title : e.kind === "playlist" ? e.playlist.title : e.bin.kind === "video" ? e.bin.item.title : e.bin.playlist.title;
 }
 
-export function useExplorerModel() {
-  const [tabs, setTabs] = useAtom(tabsAtom);
-  const [activeId, setActiveId] = useAtom(activeTabIdAtom);
+const fallbackTab = newTab();
+
+export function useExplorerModel(winId: WinId) {
+  const store = useStore();
+  const [allTabs, setAllTabs] = useAtom(explorerTabsAtom);
+  const wt = allTabs[winId];
+  const tabs = useMemo(() => (wt?.tabs.length ? wt.tabs : [fallbackTab]), [wt?.tabs]);
+  const activeId = wt?.activeId ?? null;
+  const setTabs = useCallback(
+    (upd: TabState[] | ((l: TabState[]) => TabState[])) =>
+      setAllTabs((all) => {
+        const cur = all[winId] ?? { tabs: [], activeId: "" };
+        return { ...all, [winId]: { ...cur, tabs: typeof upd === "function" ? upd(cur.tabs) : upd } };
+      }),
+    [setAllTabs, winId],
+  );
+  const setActiveId = useCallback(
+    (id: string | null) =>
+      setAllTabs((all) => {
+        const cur = all[winId];
+        if (!cur || !id || cur.activeId === id) return all;
+        return { ...all, [winId]: { ...cur, activeId: id } };
+      }),
+    [setAllTabs, winId],
+  );
   const session = useAtomValue(sessionAtom);
   const mode = useMode();
   const [settings, setSettings] = useAtom(settingsAtom);
@@ -145,7 +168,11 @@ export function useExplorerModel() {
   );
 
   const navigate = useCallback(
-    (next: Loc, opts: { newTab?: boolean; select?: string[] } = {}) => {
+    (next: Loc, opts: { newTab?: boolean; newWindow?: boolean; select?: string[] } = {}) => {
+      if (opts.newWindow) {
+        openExplorerWindow(store, [newTab(next)]);
+        return;
+      }
       if (opts.newTab) {
         const t = newTab(next);
         setTabs((l) => [...l, t]);
@@ -166,7 +193,7 @@ export function useExplorerModel() {
         };
       });
     },
-    [setTab, setTabs, setActiveId],
+    [setTab, setTabs, setActiveId, store],
   );
 
   const go = useCallback(
@@ -312,6 +339,7 @@ export function useExplorerModel() {
   }, [qc, loc, mode]);
 
   return {
+    winId,
     tabs,
     tab,
     setTab,

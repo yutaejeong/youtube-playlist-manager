@@ -68,7 +68,7 @@ export function LockScreen({
       <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,20,60,.28), rgba(0,10,40,.12) 45%, rgba(0,10,40,.35))" }} />
 
       <div
-        className="absolute inset-x-0 top-[12vh] flex flex-col items-center transition-all duration-500"
+        className="absolute inset-x-0 top-[calc(12vh+var(--sat))] flex flex-col items-center transition-all duration-500"
         style={{ opacity: phase === "lock" ? 1 : 0, transform: phase === "lock" ? "none" : "translateY(-60px)" }}
         aria-hidden={phase !== "lock"}
       >
@@ -79,13 +79,16 @@ export function LockScreen({
       </div>
 
       {phase === "lock" && (
-        <div className="absolute inset-x-0 bottom-16 text-center text-[13px] text-white/85">
+        <div className="absolute inset-x-0 bottom-[calc(4rem+var(--sab))] text-center text-[13px] text-white/85">
           클릭하거나 아무 키나 눌러 시작하세요
         </div>
       )}
 
       {phase === "signin" && (
-        <div className="anim-fade absolute inset-0 flex flex-col items-center justify-center px-6" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="anim-fade absolute inset-0 flex flex-col items-center justify-center overflow-y-auto px-6"
+          style={{ paddingTop: "var(--sat)", paddingBottom: "var(--sab)" }}
+          onClick={(e) => e.stopPropagation()}>
           <div className="flex h-[168px] w-[168px] items-center justify-center rounded-full bg-white/15 shadow-lg backdrop-blur">
             <AppIcon size={104} />
           </div>

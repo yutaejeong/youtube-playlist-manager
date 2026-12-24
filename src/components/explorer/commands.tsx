@@ -28,6 +28,7 @@ import {
   SelectAllOn20Regular,
   Share20Regular,
   TabAdd20Regular,
+  WindowNew20Regular,
   ArrowMove20Regular,
   ArrowUndo16Regular,
 } from "@fluentui/react-icons";
@@ -148,7 +149,7 @@ export function useCommands() {
   );
 
   const open = useCallback(
-    (entry?: Entry, opts: { newTab?: boolean } = {}) => {
+    (entry?: Entry, opts: { newTab?: boolean; newWindow?: boolean } = {}) => {
       const e = entry ?? m.selected[0];
       if (!e) return;
       if (e.kind === "playlist") m.navigate({ kind: "playlist", id: e.playlist.id }, opts);
@@ -725,6 +726,7 @@ export function useCommands() {
         const items: MenuItem[] = [
           { label: "열기", icon: <FolderOpen20Regular />, shortcut: "Enter", onClick: () => open(entry) },
           { label: "새 탭에서 열기", icon: <TabAdd20Regular />, onClick: () => open(entry, { newTab: true }) },
+          { label: "새 창에서 열기", icon: <WindowNew20Regular />, onClick: () => open(entry, { newWindow: true }) },
           {
             label: "모두 재생",
             icon: <Play20Regular />,

@@ -101,11 +101,20 @@ export function newTab(loc: Loc = { kind: "home" }): TabState {
 }
 
 const firstTab = newTab();
-const sessionJSON = createJSONStorage<TabState[]>(() => sessionStorage);
-export const tabsAtom = atomWithStorage<TabState[]>("ytpm-tabs", [firstTab], sessionJSON, {
-  getOnInit: true,
-});
-export const activeTabIdAtom = atom<string | null>(null);
+const sessionJSON = <T,>() => createJSONStorage<T>(() => sessionStorage);
+
+/** 탐색기 창마다 따로 가지는 탭 목록 */
+export interface WinTabs {
+  tabs: TabState[];
+  activeId: string;
+}
+export const MAIN_EXPLORER = "explorer";
+export const explorerTabsAtom = atomWithStorage<Record<string, WinTabs>>(
+  "ytpm-wintabs",
+  { [MAIN_EXPLORER]: { tabs: [firstTab], activeId: firstTab.id } },
+  sessionJSON(),
+  { getOnInit: true },
+);
 
 /* ───────────── 클립보드 ───────────── */
 
@@ -116,22 +125,45 @@ export const clipboardAtom = atom<ClipboardData | null>(null);
 
 /* ───────────── 창 ───────────── */
 
+/** 바탕 화면 영역 기준 비율 좌표 (0~1). 스냅된 창의 위치 */
+export interface SnapRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 export interface WinState {
+  kind: "explorer" | "player";
   open: boolean;
   min: boolean;
   max: boolean;
+  /** 화면 절반·4분할 등에 스냅된 위치. x/y/w/h는 스냅 전 크기로 남아 있어 끌어내면 복원된다 */
+  snap: SnapRect | null;
   x: number;
   y: number;
   w: number;
   h: number;
   z: number;
 }
-export type WinId = "explorer" | "player";
-export const windowsAtom = atom<Record<WinId, WinState>>({
-  explorer: { open: true, min: false, max: true, x: 80, y: 40, w: 1180, h: 720, z: 2 },
-  player: { open: false, min: false, max: false, x: 160, y: 80, w: 720, h: 480, z: 1 },
+export type WinId = string;
+export const defaultWindows: Record<WinId, WinState> = {
+  [MAIN_EXPLORER]: { kind: "explorer", open: true, min: false, max: true, snap: null, x: 80, y: 40, w: 1180, h: 720, z: 2 },
+  player: { kind: "player", open: false, min: false, max: false, snap: null, x: 160, y: 80, w: 720, h: 480, z: 1 },
+};
+export const windowsAtom = atomWithStorage<Record<WinId, WinState>>("ytpm-windows", defaultWindows, sessionJSON(), {
+  getOnInit: true,
 });
-export const focusedWinAtom = atom<WinId | null>("explorer");
+export const focusedWinAtom = atom<WinId | null>(MAIN_EXPLORER);
+/** 제목 표시줄을 끌고 있는 창 */
+export const draggingWinAtom = atom<WinId | null>(null);
+/** 끌고 있는 탭 */
+export const draggingTabAtom = atom<string | null>(null);
+/** 스냅 미리보기 (끌기 중 가장자리에 닿았을 때) */
+export const snapPreviewAtom = atom<SnapRect | null>(null);
+/** 위쪽 가운데로 끌었을 때 나타나는 스냅 레이아웃 막대 */
+export const snapBarAtom = atom<{ hover: string | null } | null>(null);
+/** 스냅 지원: 남은 영역을 채울 창 고르기 */
+export const snapAssistAtom = atom<{ zones: SnapRect[]; placed: WinId[] } | null>(null);
 export const startMenuOpenAtom = atom(false);
 
 /* ───────────── 플레이어 ───────────── */

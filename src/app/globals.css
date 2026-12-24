@@ -10,6 +10,13 @@
 }
 
 :root {
+  /* iOS 노치·홈 표시줄 (PWA 전체 화면) */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --taskbar-h: calc(48px + var(--sab));
+
   --font: "Segoe UI Variable Text", "Segoe UI", "Pretendard Variable", Pretendard, -apple-system,
     BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", "Pretendard Variable", Pretendard, -apple-system,
@@ -107,7 +114,19 @@ html,
 body {
   height: 100%;
   overflow: hidden;
-  background: #0b2a5b;
+  background: #0a2a63;
+  overscroll-behavior: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 창·탭을 끄는 동안 iframe이 포인터를 가로채지 않게 */
+.win-dragging iframe {
+  pointer-events: none;
 }
 
 body {
@@ -363,6 +382,17 @@ textarea {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes snapbar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
   }
 }
 

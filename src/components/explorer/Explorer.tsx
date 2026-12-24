@@ -13,7 +13,9 @@ import {
   newTab,
   progressAtom,
   type MenuItem,
+  type WinId,
 } from "@/store/atoms";
+import { openExplorerWindow } from "../shell/nav";
 import { useIsSmall } from "../shell/Window";
 import { AddressBar, type AddressBarHandle } from "./AddressBar";
 import { CommandBar } from "./CommandBar";
@@ -40,6 +42,7 @@ function ExplorerInner() {
   const qc = useQueryClient();
   const small = useIsSmall();
   const addr = useRef<AddressBarHandle>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [navW, setNavW] = useState(232);
   const [detailsW, setDetailsW] = useState(300);
   const showNav = m.settings.showNav && !small;
@@ -67,7 +70,7 @@ function ExplorerInner() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (store.get(focusedWinAtom) !== "explorer") return;
+      if (store.get(focusedWinAtom) !== latest.current.m.winId) return;
       if (store.get(dialogsAtom).length || store.get(menuAtom) || store.get(progressAtom)) return;
       const { m, cmd } = latest.current;
       const ctrl = e.ctrlKey || e.metaKey;
@@ -105,6 +108,12 @@ function ExplorerInner() {
           m.setTabs(next);
           m.setActiveId(next[Math.max(0, idx - 1)].id);
         }
+        return;
+      }
+      if (ctrl && !e.shiftKey && k.toLowerCase() === "n") {
+        // 새 창 (현재 위치로)
+        e.preventDefault();
+        openExplorerWindow(store, [newTab(m.loc)]);
         return;
       }
       if (ctrl && k === "Tab") {
@@ -148,8 +157,8 @@ function ExplorerInner() {
       if ((e.shiftKey && k === "F10") || k === "ContextMenu") {
         e.preventDefault();
         const key = m.tab.focus ?? m.tab.sel[0];
-        const el = key ? (document.querySelector(`[data-content-view] [data-key="${CSS.escape(key)}"]`) as HTMLElement | null) : null;
-        const r = el?.getBoundingClientRect() ?? document.querySelector("[data-content-view]")!.getBoundingClientRect();
+        const el = key ? (root.current?.querySelector(`[data-content-view] [data-key="${CSS.escape(key)}"]`) as HTMLElement | null) : null;
+        const r = el?.getBoundingClientRect() ?? root.current!.querySelector("[data-content-view]")!.getBoundingClientRect();
         cmd.showContextMenu({ clientX: r.left + 40, clientY: r.top + (el ? r.height / 2 : 40) }, m.selected.find((x) => x.key === key) ?? null);
         return;
       }
@@ -182,7 +191,7 @@ function ExplorerInner() {
         else if (k === "ArrowRight") next = Math.min(keys.length - 1, cur + 1);
         else {
           const el = (key: string) =>
-            document.querySelector(`[data-content-view] [data-key="${CSS.escape(key)}"]`) as HTMLElement | null;
+            root.current?.querySelector(`[data-content-view] [data-key="${CSS.escape(key)}"]`) as HTMLElement | null;
           const r0 = el(keys[cur])?.getBoundingClientRect();
           if (r0) {
             let best = -1;
@@ -235,7 +244,7 @@ function ExplorerInner() {
       }
     };
     const onPaste = (e: ClipboardEvent) => {
-      if (store.get(focusedWinAtom) !== "explorer") return;
+      if (store.get(focusedWinAtom) !== latest.current.m.winId) return;
       if (store.get(dialogsAtom).length || store.get(progressAtom)) return;
       if (isTyping(e.target)) return;
       e.preventDefault();
@@ -269,7 +278,7 @@ function ExplorerInner() {
   const homeView = m.loc.kind === "home" && !m.globalSearch;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div ref={root} className="flex h-full min-h-0 flex-col">
       <TitleBar />
       <AddressBar ref={addr} />
       <CommandBar cmd={cmd} openSettings={openSettings} />
@@ -298,8 +307,8 @@ function ExplorerInner() {
   );
 }
 
-export function Explorer() {
-  const model = useExplorerModel();
+export function Explorer({ winId }: { winId: WinId }) {
+  const model = useExplorerModel(winId);
   return (
     <ExplorerProvider value={model}>
       <ExplorerInner />

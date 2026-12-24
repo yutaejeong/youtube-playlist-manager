@@ -6,15 +6,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getBackend, setAuthErrorHandler } from "@/lib/backend";
 import { friendlyError } from "@/lib/backend/types";
 import { clearToken, loadToken, requestAccessToken } from "@/lib/auth";
+import { selectAtom } from "jotai/utils";
 import {
-  activeTabIdAtom,
+  MAIN_EXPLORER,
   authExpiredAtom,
   clipboardAtom,
+  defaultWindows,
+  explorerTabsAtom,
   lastModeAtom,
   playerAtom,
   sessionAtom,
   settingsAtom,
-  tabsAtom,
   undoStackAtom,
   windowsAtom,
   newTab,
@@ -30,7 +32,10 @@ import { LockScreen } from "./shell/LockScreen";
 import { StartMenu, type StartMenuHandle } from "./shell/StartMenu";
 import { Taskbar } from "./shell/Taskbar";
 import { Wallpaper } from "./shell/Wallpaper";
-import { TASKBAR_H, Window } from "./shell/Window";
+import { usePwaSetup } from "@/hooks/install";
+import { destroyExplorerWindow, navigateExplorer, reconcileWindows } from "./shell/nav";
+import { SnapOverlays } from "./shell/SnapOverlays";
+import { Window } from "./shell/Window";
 
 function useDarkMode() {
   const { theme } = useAtomValue(settingsAtom);
@@ -50,21 +55,47 @@ function useDarkMode() {
   return dark;
 }
 
+/** 열린 탐색기 창 id 목록만 구독 (창을 끌 때마다 바탕 화면 전체가 다시 그려지지 않게) */
+const explorerWinIdsAtom = selectAtom(
+  windowsAtom,
+  (w) =>
+    Object.keys(w)
+      .filter((id) => w[id].kind === "explorer" && w[id].open)
+      .join("|"),
+);
+
+function ExplorerWindow({ id }: { id: string }) {
+  const store = useStore();
+  return (
+    <Window id={id} label="YouTube 탐색기" onClose={() => destroyExplorerWindow(store, id)}>
+      <Explorer winId={id} />
+    </Window>
+  );
+}
+
 function Desktop({ dark, onSignOut, onLock }: { dark: boolean; onSignOut: () => void; onLock: () => void }) {
-  const wins = useAtomValue(windowsAtom);
+  const ids = useAtomValue(explorerWinIdsAtom);
   const start = useRef<StartMenuHandle>(null);
   return (
     <div className="fixed inset-0 overflow-hidden">
       <div className="absolute inset-0">
         <Wallpaper dark={dark} />
       </div>
-      <div className="absolute inset-x-0 top-0" style={{ bottom: TASKBAR_H }}>
-        {wins.explorer.open && (
-          <Window id="explorer" label="YouTube 탐색기">
-            <Explorer />
-          </Window>
-        )}
+      {/* 상태 표시줄(노치) 아래 글자가 잘 보이도록 살짝 어둡게 */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/30 to-transparent" style={{ height: "var(--sat)" }} />
+      <div
+        data-desktop
+        className="absolute isolate"
+        style={{ top: "var(--sat)", left: "var(--sal)", right: "var(--sar)", bottom: "var(--taskbar-h)" }}
+      >
+        {ids
+          .split("|")
+          .filter(Boolean)
+          .map((id) => (
+            <ExplorerWindow key={id} id={id} />
+          ))}
         <MediaPlayer />
+        <SnapOverlays />
       </div>
       <StartMenu ref={start} onSignOut={onSignOut} onLock={onLock} />
       <Taskbar onSearch={() => start.current?.focusSearch()} />
@@ -76,6 +107,7 @@ export default function App() {
   const store = useStore();
   const qc = useQueryClient();
   const dark = useDarkMode();
+  usePwaSetup();
   const [session, setSession] = useAtom(sessionAtom);
   const [lastMode, setLastMode] = useAtom(lastModeAtom);
   const setExpired = useSetAtom(authExpiredAtom);
@@ -89,8 +121,13 @@ export default function App() {
       const me = await getBackend(mode).getMe();
       setSession({ mode, user: me });
       setLastMode(mode);
-      const tabs = store.get(tabsAtom);
-      if (!store.get(activeTabIdAtom)) store.set(activeTabIdAtom, tabs[0]?.id ?? null);
+      reconcileWindows(store);
+      // 홈 화면 바로 가기(manifest shortcuts): /?open=library
+      const open = new URLSearchParams(window.location.search).get("open");
+      if (open === "library" || open === "recycle" || open === "home") {
+        navigateExplorer(store, { kind: open });
+        window.history.replaceState(null, "", "/");
+      }
     },
     [setSession, setLastMode, store],
   );
@@ -186,15 +223,24 @@ export default function App() {
     store.set(undoStackAtom, []);
     store.set(playerAtom, null);
     const t = newTab();
-    store.set(tabsAtom, [t]);
-    store.set(activeTabIdAtom, t.id);
+    store.set(explorerTabsAtom, { [MAIN_EXPLORER]: { tabs: [t], activeId: t.id } });
+    store.set(windowsAtom, defaultWindows);
     setError(null);
   };
 
   if (booting) {
+    // iOS 시작 화면(public/splash)과 같은 모습으로 이어지게
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-black text-white">
-        <Spinner size={32} />
+      <div className="fixed inset-0 text-white">
+        <Wallpaper dark={dark} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,20,60,.28), rgba(0,10,40,.12) 45%, rgba(0,10,40,.35))" }} />
+        <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ paddingBottom: "8vh" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/app-tile.svg" alt="" className="h-[24vmin] max-h-[160px] w-[24vmin] max-w-[160px] drop-shadow-xl" />
+        </div>
+        <div className="absolute inset-x-0 flex justify-center" style={{ bottom: "calc(18vh + var(--sab))" }}>
+          <Spinner size={28} />
+        </div>
       </div>
     );
   }

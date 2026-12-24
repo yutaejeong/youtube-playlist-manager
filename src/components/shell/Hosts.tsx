@@ -49,7 +49,7 @@ function MenuList({
     if (!el || !style) return;
     const r = el.getBoundingClientRect();
     const vw = window.innerWidth;
-    const vh = window.innerHeight - TASKBAR_H;
+    const vh = document.querySelector("[data-taskbar]")?.getBoundingClientRect().top ?? window.innerHeight - TASKBAR_H;
     let left = Number(style.left ?? 0);
     let top = Number(style.top ?? 0);
     if (left + r.width > vw - 4) left = Math.max(4, vw - r.width - 4);
@@ -189,7 +189,7 @@ export function ToastHost() {
   return (
     <div
       className="pointer-events-none fixed right-3 z-[950] flex w-[364px] max-w-[calc(100vw-24px)] flex-col gap-2"
-      style={{ bottom: TASKBAR_H + 12 }}
+      style={{ bottom: "calc(var(--taskbar-h) + 12px)", right: "max(12px, var(--sar))" }}
       aria-live="polite"
     >
       {toasts.map((t) => (
