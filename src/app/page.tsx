@@ -1,17 +1,12 @@
 "use client";
 
-import { accessTokenAtom } from "atoms/credentials";
-import { useAtomValue } from "jotai";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import dynamic from "next/dynamic";
 
-export default function Home() {
-  const router = useRouter();
-  const accessToken = useAtomValue(accessTokenAtom);
+const App = dynamic(() => import("@/components/App"), {
+  ssr: false,
+  loading: () => <div style={{ position: "fixed", inset: 0, background: "#000" }} />,
+});
 
-  useEffect(() => {
-    router.push(accessToken ? "/playlists" : "/login");
-  }, [router, accessToken]);
-
-  return null;
+export default function Page() {
+  return <App />;
 }

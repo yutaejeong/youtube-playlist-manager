@@ -4,11 +4,458 @@
 
 @font-face {
   font-family: "Pretendard Variable";
-  src: url("/fonts/PretendardVariable.woff2") format("woff2");
+  font-weight: 45 920;
+  font-display: swap;
+  src: url("/fonts/PretendardVariable.woff2") format("woff2-variations");
 }
 
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap");
+:root {
+  /* iOS 노치·홈 표시줄 (PWA 전체 화면) */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --taskbar-h: calc(48px + var(--sab));
 
-* {
-  font-family: "Pretendard Variable", "Noto Sans KR", sans-serif;
+  --font: "Segoe UI Variable Text", "Segoe UI", "Pretendard Variable", Pretendard, -apple-system,
+    BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Pretendard Variable", Pretendard, -apple-system,
+    system-ui, sans-serif;
+
+  --accent: #005fb8;
+  --accent-2: #196ebf;
+  --accent-3: #3f84c8;
+  --on-accent: #ffffff;
+  --accent-soft: rgba(0, 95, 184, 0.1);
+
+  --text: #1b1b1b;
+  --text-2: #5d5d5d;
+  --text-3: #8b8b8b;
+  --danger: #c42b1c;
+  --success: #0f7b0f;
+  --warning: #9d5d00;
+
+  --surface: #ffffff;
+  --surface-2: #f9f9f9;
+  --card: #fbfbfb;
+  --chrome: rgba(238, 241, 246, 0.86);
+  --chrome-solid: #eef1f6;
+  --tab-active: #f9f9f9;
+  --stroke: #e5e5e5;
+  --stroke-2: #d1d1d1;
+  --stroke-soft: rgba(0, 0, 0, 0.06);
+  --hover: rgba(0, 0, 0, 0.045);
+  --press: rgba(0, 0, 0, 0.025);
+  --sel: rgba(0, 103, 192, 0.13);
+  --sel-hover: rgba(0, 103, 192, 0.19);
+  --sel-border: rgba(0, 103, 192, 0.35);
+  --menu: rgba(250, 250, 250, 0.9);
+  --menu-solid: #f9f9f9;
+  --taskbar: rgba(240, 243, 249, 0.82);
+  --input: rgba(255, 255, 255, 0.85);
+  --input-border: rgba(0, 0, 0, 0.1);
+  --input-bottom: rgba(0, 0, 0, 0.45);
+  --scroll: rgba(0, 0, 0, 0.35);
+  --folder-back: #e8a920;
+  --folder-front-1: #ffd96a;
+  --folder-front-2: #fcc23c;
+  --shadow-win: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 32px 64px rgba(0, 0, 0, 0.22), 0 2px 21px rgba(0, 0, 0, 0.18);
+  --shadow-menu: 0 0 0 1px rgba(0, 0, 0, 0.07), 0 8px 16px rgba(0, 0, 0, 0.14);
+  --shadow-card: 0 2px 4px rgba(0, 0, 0, 0.04);
+
+  color-scheme: light;
+}
+
+.dark {
+  --accent: #60cdff;
+  --accent-2: #5bbdeb;
+  --accent-3: #57aedb;
+  --on-accent: #000000;
+  --accent-soft: rgba(96, 205, 255, 0.12);
+
+  --text: #ffffff;
+  --text-2: #cfcfcf;
+  --text-3: #9d9d9d;
+  --danger: #ff99a4;
+  --success: #6ccb5f;
+  --warning: #fce100;
+
+  --surface: #191919;
+  --surface-2: #202020;
+  --card: #2b2b2b;
+  --chrome: rgba(32, 32, 32, 0.86);
+  --chrome-solid: #202020;
+  --tab-active: #2b2b2b;
+  --stroke: #2f2f2f;
+  --stroke-2: #3d3d3d;
+  --stroke-soft: rgba(255, 255, 255, 0.07);
+  --hover: rgba(255, 255, 255, 0.06);
+  --press: rgba(255, 255, 255, 0.04);
+  --sel: rgba(96, 205, 255, 0.15);
+  --sel-hover: rgba(96, 205, 255, 0.22);
+  --sel-border: rgba(96, 205, 255, 0.45);
+  --menu: rgba(44, 44, 44, 0.92);
+  --menu-solid: #2c2c2c;
+  --taskbar: rgba(28, 28, 28, 0.84);
+  --input: rgba(255, 255, 255, 0.06);
+  --input-border: rgba(255, 255, 255, 0.08);
+  --input-bottom: rgba(255, 255, 255, 0.55);
+  --scroll: rgba(255, 255, 255, 0.35);
+  --folder-back: #d1931a;
+  --folder-front-1: #f7cf5f;
+  --folder-front-2: #eeb532;
+  --shadow-win: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 32px 64px rgba(0, 0, 0, 0.56), 0 2px 21px rgba(0, 0, 0, 0.55);
+  --shadow-menu: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 8px 16px rgba(0, 0, 0, 0.36);
+
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #0a2a63;
+  overscroll-behavior: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 창·탭을 끄는 동안 iframe이 포인터를 가로채지 않게 */
+.win-dragging iframe {
+  pointer-events: none;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* 스크롤바: Windows 11 오버레이 스타일 */
+.scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+.scroll::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+.scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+.scroll:hover::-webkit-scrollbar-thumb {
+  background-color: var(--scroll);
+  border-width: 4px;
+}
+.scroll::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+}
+.scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@layer components {
+  .acrylic {
+    backdrop-filter: blur(30px) saturate(140%);
+    -webkit-backdrop-filter: blur(30px) saturate(140%);
+  }
+
+  /* 버튼 */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-[4px] px-3 text-[13px] leading-none transition-colors;
+    height: 32px;
+    min-width: 96px;
+    background: var(--card);
+    border: 1px solid var(--stroke-soft);
+    border-bottom-color: rgba(0, 0, 0, 0.12);
+  }
+  .dark .btn {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.07);
+    border-top-color: rgba(255, 255, 255, 0.09);
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+  .dark .btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.084);
+  }
+  .btn:active:not(:disabled) {
+    color: var(--text-2);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+  }
+  .btn-accent {
+    background: var(--accent) !important;
+    color: var(--on-accent) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    border-bottom-color: rgba(0, 0, 0, 0.4) !important;
+  }
+  .btn-accent:hover:not(:disabled) {
+    background: var(--accent-2) !important;
+  }
+  .btn-accent:active:not(:disabled) {
+    background: var(--accent-3) !important;
+    opacity: 0.9;
+  }
+
+  /* 도구 모음 버튼 (투명) */
+  .tool {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-[4px] px-2 text-[13px] transition-colors;
+    height: 32px;
+    color: var(--text);
+  }
+  .tool:hover:not(:disabled) {
+    background: var(--hover);
+  }
+  .tool:active:not(:disabled) {
+    background: var(--press);
+    color: var(--text-2);
+  }
+  .tool:disabled {
+    opacity: 0.38;
+  }
+  .tool[data-active="true"] {
+    background: var(--hover);
+  }
+
+  .icon-btn {
+    @apply tool;
+    width: 32px;
+    padding: 0;
+  }
+
+  /* 입력 */
+  .input {
+    @apply w-full rounded-[4px] px-2.5 text-[13px] outline-none transition-colors;
+    height: 32px;
+    background: var(--input);
+    border: 1px solid var(--input-border);
+    border-bottom-color: var(--input-bottom);
+  }
+  .input:hover {
+    background: var(--surface-2);
+  }
+  .dark .input:hover {
+    background: rgba(255, 255, 255, 0.085);
+  }
+  .input:focus {
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 1px;
+  }
+  .dark .input:focus {
+    background: #1f1f1f;
+  }
+  textarea.input {
+    height: auto;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    resize: vertical;
+  }
+
+  /* 메뉴 */
+  .menu {
+    @apply acrylic fixed z-[1000] rounded-[8px] p-1 text-[13px];
+    background: var(--menu);
+    box-shadow: var(--shadow-menu);
+    animation: menu-in 0.16s cubic-bezier(0.1, 0.9, 0.2, 1);
+  }
+  .menu-item {
+    @apply relative flex w-full items-center gap-3 rounded-[4px] pl-3 pr-3 text-left;
+    height: 32px;
+    min-width: 200px;
+  }
+  .menu-item:hover:not(:disabled),
+  .menu-item[data-open="true"] {
+    background: var(--hover);
+  }
+  .menu-item:disabled {
+    opacity: 0.4;
+  }
+
+  /* 선택 상태 */
+  .row-sel {
+    background: var(--sel);
+  }
+  .row-sel:hover {
+    background: var(--sel-hover);
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2 text-[11px];
+    height: 20px;
+    background: var(--hover);
+    color: var(--text-2);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes win-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes start-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes snapbar-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes progress-indeterminate {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: 200px 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--hover) 0%, var(--stroke-soft) 50%, var(--hover) 100%);
+  background-size: 400px 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+.anim-win {
+  animation: win-open 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+.anim-dialog {
+  animation: dialog-in 0.18s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+.anim-fade {
+  animation: fade-in 0.18s ease-out;
+}
+.anim-toast {
+  animation: toast-in 0.3s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+.anim-start {
+  animation: start-in 0.25s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+/* 행이 많을 때 렌더링 비용 줄이기 */
+.cv-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 32px;
 }
