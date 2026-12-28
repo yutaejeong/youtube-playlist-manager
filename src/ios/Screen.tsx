@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { usePullRefresh } from "@/mobile/gestures";
 import type { IconName } from "@/mobile/iconNames";
 import { useAmbient } from "./ambient";
+import { scrollState } from "./flow";
 import { Icon } from "./icons";
 import { barsMinAtom, isSplit, layoutAtom } from "./state";
 
@@ -82,7 +83,9 @@ export function Screen({
         onScroll={(e) => {
           if (e.target !== e.currentTarget) return;
           const el = e.currentTarget;
-          const y = el.scrollTop;
+          const at = scrollState(el);
+          if (!at) return;
+          const { y, max } = at;
           setEdge(y > 6);
           if (large && y < 120) el.style.setProperty("--gone", String(Math.min(1, Math.max(0, (y - 14) / 34))));
           if (large) setPast(y > 50);
@@ -94,7 +97,7 @@ export function Screen({
           }
           const d = y - last.current;
           if (y < 24) setMin(false);
-          else if (Math.abs(d) > 6 && el.scrollHeight - el.clientHeight > 160 && y + el.clientHeight < el.scrollHeight - 8) setMin(d > 0);
+          else if (Math.abs(d) > 6 && max > 160 && y < max - 8) setMin(d > 0);
           last.current = y;
         }}
       >

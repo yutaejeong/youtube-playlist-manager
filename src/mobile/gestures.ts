@@ -53,6 +53,9 @@ export function useLongPress(onLong: (el: HTMLElement) => void, onTap?: () => vo
   };
 }
 
+/** 화면의 스크롤 영역. iOS Safari 탭에서는 문서가 대신 스크롤된다 (ios/flow.ts) */
+const scrollerOf = (el: HTMLElement) => (document.documentElement.dataset.flow !== undefined ? (document.scrollingElement as HTMLElement) : el);
+
 interface DragInfo {
   dx: number;
   dy: number;
@@ -187,8 +190,9 @@ export function useReorder(onDrop: (from: number, to: number) => void) {
       e.stopPropagation();
       const handle = e.currentTarget;
       const row = handle.closest<HTMLElement>("[data-row]");
-      const scroller = handle.closest<HTMLElement>("[data-scroll]");
-      if (!row?.parentElement || !scroller) return;
+      const area = handle.closest<HTMLElement>("[data-scroll]");
+      if (!row?.parentElement || !area) return;
+      const scroller = scrollerOf(area);
       const rows = Array.from(row.parentElement.querySelectorAll<HTMLElement>(":scope > [data-row]"));
       const h = row.offsetHeight;
       const y0 = e.clientY;
@@ -200,7 +204,7 @@ export function useReorder(onDrop: (from: number, to: number) => void) {
       row.dataset.dragging = "";
       navigator.vibrate?.(12);
       const frame = () => {
-        const box = scroller.getBoundingClientRect();
+        const box = scroller === area ? area.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
         const edge = 90;
         const speed = y < box.top + edge ? (y - box.top - edge) / 7 : y > box.bottom - edge ? (y - box.bottom + edge) / 7 : 0;
         if (speed) scroller.scrollTop += speed;
@@ -249,7 +253,7 @@ export function usePullRefresh(scroller: RefObject<HTMLElement>, onRefresh?: () 
     enabled: !!onRefresh,
     begin: (e, d) => {
       const el = scroller.current!;
-      if (busy.current || d.dy < 0 || el.scrollTop > 0 || (e.target as HTMLElement).closest("[data-nolong]")) return false;
+      if (busy.current || d.dy < 0 || scrollerOf(el).scrollTop > 0 || (e.target as HTMLElement).closest("[data-nolong]")) return false;
       el.parentElement!.dataset.pulling = "";
       return true;
     },

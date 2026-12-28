@@ -472,3 +472,22 @@ html[data-kb] [data-layout=pad] .sheet { top: calc((100% - var(--kb)) / 2); max-
 
 @media (hover: hover) { .row:hover, .side-scroll > button:hover:not([aria-current]) { background: var(--fill); } [data-layout=pad] .playlists .row:hover { background: none; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+
+/* ── Safari 탭: 문서 스크롤 (flow.ts) ──
+   맨 앞 화면이 문서의 내용이 되어 상태 표시줄과 도구 막대 뒤까지 비친다. 떠 있는 바만 fixed */
+[data-flow] .app { position: relative; inset: auto; min-height: 100lvh; overflow: visible; overflow-x: clip; background: var(--bg); }
+[data-flow] :is(.shell, main, .tab[data-active], .pane, .stack, .page[data-state=active], .page[data-state=active] > .screen) { display: block; position: relative; inset: auto; overflow: visible; }
+[data-flow] .page[data-state=active] { transition: none; }
+[data-flow] .page[data-state=active] .scroll { position: static; overflow: visible; }
+[data-flow] .page[data-state=active] .content { min-height: calc(100lvh + 40px); }
+[data-flow] .page:not([data-state=active]) { top: var(--y, 0px); bottom: auto; height: 100lvh; overflow: hidden; }
+[data-flow] .page[data-state=active] .navbar, [data-flow] :is(.tabbar, .toolbar, .player) { position: fixed; }
+/* 화면을 미는 동안에는 transform 때문에 fixed가 화면이 아니라 페이지를 기준으로 놓인다 */
+[data-flow][data-moving] .page[data-state=active] .navbar { top: var(--y); }
+[data-flow][data-moving] .page[data-state=active] .toolbar { bottom: auto; top: calc(var(--y) + 100dvh - var(--tab-b) - var(--tab-h)); }
+/* 막대 뒤는 맑은데 그 아래만 흐리면 띠로 보이므로, 흐린 띠 대신 제목을 유리에 얹는다 */
+[data-flow] .screen::before { display: none; }
+[data-flow] .nav-title { width: fit-content; height: 44px; margin-inline: auto; padding: 0 18px; border-radius: 22px; line-height: 44px; background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(200%); backdrop-filter: blur(14px) saturate(200%); box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-hi), inset 0 0 14px var(--glass-in); }
+/* 막대를 단색으로 만드는 띠는 시트나 플레이어가 화면을 덮을 때만 둔다 */
+[data-flow] .app:not([data-cover]) > .edge { display: none; }
+[data-flow] .signin { position: relative; min-height: 100svh; overflow: visible; }

@@ -47,8 +47,8 @@ export function StackView({
   return (
     <div className="stack">
       {root !== null && page("root", entries.length ? "under" : "active", root, true)}
-      {entries.map((e, i) => page(e.key, i === entries.length - 1 ? "active" : "under", render(e)))}
-      {exiting && page(exiting.key, "exit", render(exiting))}
+      {/* 나가는 화면도 같은 목록에 두어야 새로 만들어지지 않고 스크롤 위치가 남는다 */}
+      {[...entries, ...(exiting ? [exiting] : [])].map((e, i) => page(e.key, e === exiting ? "exit" : i === entries.length - 1 ? "active" : "under", render(e)))}
     </div>
   );
 }

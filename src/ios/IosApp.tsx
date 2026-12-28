@@ -15,6 +15,7 @@ import { popControl, StackView } from "@/mobile/StackView";
 import { useViewport } from "@/mobile/viewport";
 import { playerAtom } from "@/store/atoms";
 import { syncEdges } from "./ambient";
+import { beginMove, endMove, useFlow } from "./flow";
 import { Icon } from "./icons";
 import { Layers, Toasts } from "./Layers";
 import { Player } from "./Player";
@@ -44,6 +45,8 @@ function useSwipeBack(ref: RefObject<HTMLDivElement>, canPop: boolean) {
       const under = pages[pages.length - 2];
       if (!top || !under) return false;
       cur.current = { top, under, w: top.offsetWidth };
+      beginMove(under);
+      top.style.transform = "translateX(0)";
       top.style.transition = under.style.transition = "none";
       under.style.visibility = "visible";
       return true;
@@ -58,13 +61,14 @@ function useSwipeBack(ref: RefObject<HTMLDivElement>, canPop: boolean) {
       const { top, under, w } = cur.current!;
       const go = dx > w * 0.4 || (vx > 0.35 && dx > 20);
       top.style.transition = under.style.transition = "transform .32s cubic-bezier(.2,.8,.2,1)";
-      top.style.transform = go ? "translateX(100%)" : "none";
+      top.style.transform = go ? "translateX(100%)" : "translateX(0)";
       under.style.transform = go ? "none" : "translateX(-30%)";
       setTimeout(() => {
         if (go) {
           popControl.skipExit = true;
           flushSync(nav.pop);
         }
+        endMove();
         for (const el of [top, under]) el.style.transition = el.style.transform = el.style.visibility = "";
       }, 300);
     },
@@ -206,6 +210,8 @@ export function IosApp({ onReady }: { onReady: () => void }) {
   const playing = useAtomValue(playerAtom);
   const expanded = useAtomValue(playerExpandedAtom);
   const dim = layers.some((l) => !l.closing && l.type !== "menu") ? (dark ? 50 : 20) : 0;
+  const covered = expanded && !!playing;
+  useFlow(layout === "compact" && document.documentElement.dataset.app === undefined, covered || layers.some((l) => !l.closing), `${tab}|${stacks[tab].map((e) => e.key)}|${!!s.session}`);
   useEffect(() => {
     const on = () => syncEdges(dim);
     on();
@@ -258,7 +264,7 @@ export function IosApp({ onReady }: { onReady: () => void }) {
   };
 
   return (
-    <div className="app" data-layout={layout} data-side={side}>
+    <div className="app" data-layout={layout} data-side={side} data-cover={covered || dim > 0 || undefined}>
       <i className="edge" />
       <i className="edge bottom" />
       <span ref={probe} className="probe" />

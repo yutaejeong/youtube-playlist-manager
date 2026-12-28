@@ -10,7 +10,7 @@ html[data-os=ios][data-app] #boot{bottom:auto;height:100lvh}
 /* Safari 탭: 도구 막대 색은 처음 그릴 때의 배경색과 fixed 요소에서 정해져 검은색이 남는다. 부팅 화면만 검게 한다 */
 html[data-os=ios]:not([data-app]),html[data-os=ios]:not([data-app]) body{background:#fff}
 @media (prefers-color-scheme:dark){html[data-os=ios]:not([data-app]),html[data-os=ios]:not([data-app]) body{background:#000}}
-html[data-os=ios]:not([data-app]) #boot{position:absolute}
+html[data-os=ios]:not([data-app]) #boot{position:absolute;bottom:auto;height:100lvh}
 #boot[data-done]{opacity:0;pointer-events:none}
 #boot>div{display:none;flex-direction:column;align-items:center}
 html[data-os=ios] #boot>.b-ios,html[data-os=android] #boot>.b-android,html[data-os=windows] #boot>.b-windows{display:flex}

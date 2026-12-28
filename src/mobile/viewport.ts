@@ -17,7 +17,7 @@ export function useViewport() {
       root.style.setProperty("--kb", `${up ? Math.round(kb) : 0}px`);
       root.toggleAttribute("data-kb", up);
       // iOS는 입력란을 보이게 하려고 문서 자체를 밀어 올린다
-      if (window.scrollY) window.scrollTo(0, 0);
+      if (window.scrollY && root.dataset.flow === undefined) window.scrollTo(0, 0);
     };
     on();
     window.addEventListener("resize", on);

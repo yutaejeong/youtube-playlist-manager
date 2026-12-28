@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { setThemeColor } from "@/lib/platform";
+import { inFlow } from "./flow";
 
 /**
  * 화면 맨 위의 은은한 색(--amb). 그림이 있는 화면은 그림에서 뽑는다.
@@ -75,7 +76,8 @@ export function syncEdges(dim: number) {
   const bottom = sheet ? css(sheet, "--bg") : mix(css(root, "--bg"));
   root.style.setProperty("--edge-top", top);
   root.style.setProperty("--edge-bottom", bottom);
-  root.style.backgroundColor = document.body.style.backgroundColor = bottom;
+  // 문서가 스크롤될 때는 맨 위에서만 상태 표시줄 자리에 배경색이 드러난다
+  root.style.backgroundColor = document.body.style.backgroundColor = inFlow() && !sheet && window.scrollY <= 8 ? top : bottom;
   // Safari는 배경색이 바뀐 것을 놓치기도 해서, theme-color를 잠깐 흔들어 다시 읽게 한다
   setThemeColor(top + "fe");
   requestAnimationFrame(() => setThemeColor(top));
