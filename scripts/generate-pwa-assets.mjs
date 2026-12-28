@@ -86,29 +86,23 @@ function tileSvg({ size = 512, radius = 0, scale = 0.62 }) {
 </svg>`;
 }
 
-/** iOS 시작 화면: 잠금 화면과 같은 배경 + 가운데 앱 타일 */
-function splashSvg(w, h, dark) {
-  const wp = wallpaperDefs(dark, "s");
-  const t = Math.round(Math.min(w, h) * 0.24);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <defs>${wp.defs}
-    <linearGradient id="dim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="rgb(0,20,60)" stop-opacity=".28"/>
-      <stop offset=".45" stop-color="rgb(0,10,40)" stop-opacity=".12"/>
-      <stop offset="1" stop-color="rgb(0,10,40)" stop-opacity=".35"/>
-    </linearGradient>
-  </defs>
-  <svg width="${w}" height="${h}" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">${wp.body}</svg>
-  <rect width="${w}" height="${h}" fill="url(#dim)"/>
-  <image href="data:image/svg+xml;base64,${Buffer.from(tileSvg({ size: t, radius: 0.225 })).toString("base64")}"
-    x="${(w - t) / 2}" y="${(h - t) / 2 - h * 0.04}" width="${t}" height="${t}"/>
+const APPLE =
+  "M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z";
+
+/** iOS 시작 화면: 웹의 부팅 화면(src/app/page.tsx)과 같은 위치에 로고 → 이어질 때 튀지 않는다 */
+function splashSvg(w, h, dpr) {
+  // 로고 78×96, 그 아래 여백 64 + 막대 5 를 합쳐 가운데 정렬
+  const x = (w / dpr - 78) / 2;
+  const y = (h / dpr - (96 + 64 + 5)) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w / dpr} ${h / dpr}">
+  <rect width="100%" height="100%" fill="#000"/>
+  <svg x="${x}" y="${y}" width="78" height="96" viewBox="4 32 376 448"><path d="${APPLE}" fill="#fff"/></svg>
 </svg>`;
 }
 
 const png = (svg, file) => sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(out(file));
-// 시작 화면은 부드러운 그라데이션뿐이라 256색 + 디더링으로도 티가 안 난다 (용량 1/5)
 const pngSmall = (svg, file) =>
-  sharp(Buffer.from(svg)).png({ compressionLevel: 9, palette: true, colors: 256, dither: 1, effort: 10 }).toFile(out(file));
+  sharp(Buffer.from(svg)).png({ compressionLevel: 9, palette: true, colors: 16, effort: 10 }).toFile(out(file));
 
 await Promise.all([
   png(tileSvg({ size: 512, radius: 0.225, scale: 0.6 }), "icons/icon-512.png"),
@@ -119,19 +113,22 @@ await Promise.all([
 ]);
 writeFileSync(out("icons/app-tile.svg"), tileSvg({ size: 512, radius: 0.225, scale: 0.6 }));
 
-// 기기별 시작 화면 (CSS 크기 × 배율, 세로)
+// 기기별 시작 화면 (CSS 크기 × 배율). 넓은 기기는 가로로도 켤 수 있다.
 export const SPLASH = [
-  [440, 956, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3], [390, 844, 3],
-  [375, 812, 3], [414, 896, 2], [375, 667, 2], [1024, 1366, 2], [834, 1194, 2], [820, 1180, 2],
-  [768, 1024, 2], [744, 1133, 2],
+  [440, 956, 3], [420, 912, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3], [390, 844, 3],
+  [375, 812, 3], [414, 896, 2], [375, 667, 2],
+  [466, 678, 3], [626, 890, 3], // iPhone Duo 바깥 · 안쪽
+  [1032, 1376, 2], [1024, 1366, 2], [834, 1210, 2], [834, 1194, 2], [820, 1180, 2], [768, 1024, 2], [744, 1133, 2],
 ];
 const list = [];
 for (const [cw, ch, dpr] of SPLASH) {
-  for (const dark of [true, false]) {
-    const name = `splash/${cw}x${ch}@${dpr}-${dark ? "dark" : "light"}.png`;
-    await pngSmall(splashSvg(cw * dpr, ch * dpr, dark), name);
-    list.push({ cw, ch, dpr, dark, url: "/" + name });
+  for (const land of cw > 450 ? [false, true] : [false]) {
+    const name = `splash/${cw}x${ch}@${dpr}${land ? "-land" : ""}.png`;
+    const [w, h] = land ? [ch, cw] : [cw, ch];
+    await pngSmall(splashSvg(w * dpr, h * dpr, dpr), name);
+    // iOS의 device-width/height는 가로로 눕혀도 세로 기준이다
+    list.push({ cw, ch, dpr, land, url: "/" + name });
   }
 }
-writeFileSync(join(root, "src", "app", "splash.json"), JSON.stringify(list, null, 1) + "\n");
+writeFileSync(join(root, "src", "app", "splash.json"), JSON.stringify(list) + "\n");
 console.log("done", list.length, "splash images");

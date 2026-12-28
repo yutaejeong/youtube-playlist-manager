@@ -11,35 +11,11 @@ import {
 import { useAtom, useSetAtom } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { videoUrl } from "@/lib/format";
+import { loadYT } from "@/lib/youtube";
 import { playerAtom, recentAtom, sessionAtom } from "@/store/atoms";
 import { useAtomValue } from "jotai";
 import { PlayerAppIcon, Thumb } from "../icons";
 import { Window, WindowControls, useWin } from "../shell/Window";
-
-
-declare global {
-  interface Window {
-    YT?: any;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
-let ytPromise: Promise<any> | null = null;
-function loadYT(): Promise<any> {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (ytPromise) return ytPromise;
-  ytPromise = new Promise((resolve) => {
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prev?.();
-      resolve(window.YT);
-    };
-    const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
-    document.head.appendChild(s);
-  });
-  return ytPromise;
-}
 
 function PlayerBody() {
   const [player, setPlayer] = useAtom(playerAtom);

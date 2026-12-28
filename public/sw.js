@@ -2,7 +2,7 @@
 // - 해시가 붙은 정적 파일(/_next/static)·아이콘·글꼴: 캐시 우선 (바뀌지 않으므로)
 // - 페이지: 네트워크 우선, 오프라인이면 마지막으로 받은 페이지 (데모 모드는 오프라인에서도 동작)
 // - YouTube API·Google 로그인 등 다른 출처 요청은 건드리지 않는다
-const CACHE = "ytpm-v1";
+const CACHE = "ytpm-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -11,6 +11,20 @@ self.addEventListener("activate", (e) => {
     (async () => {
       for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
       await self.clients.claim();
+    })(),
+  );
+});
+
+// 서비스 워커가 켜지기 전에 페이지가 받은 파일 (기기에 맞는 번들만 온다)
+self.addEventListener("message", (e) => {
+  if (e.data?.type !== "cache") return;
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      for (const url of ["/", ...e.data.urls]) {
+        if (await cache.match(url)) continue;
+        await cache.add(url).catch(() => {});
+      }
     })(),
   );
 });

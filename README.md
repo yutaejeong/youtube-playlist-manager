@@ -5,6 +5,20 @@ YouTube 플레이리스트를 **Windows 11 파일 탐색기처럼** 관리하는
 
 **배포:** https://yt-playlist-explorer.vercel.app
 
+## 기기별 디자인
+
+접속한 기기에 따라 디자인이 완전히 달라집니다. 부팅 화면이 뜨는 동안 기기를 구분하고, 그 기기의 번들만 내려받습니다.
+
+| 기기 | 디자인 | 넓은 화면 |
+| --- | --- | --- |
+| Android | Material 3 (`src/android`) | 600px부터 내비게이션 레일, 840px부터 목록·상세 2단 |
+| iPhone · iPad | Liquid Glass (`src/ios`) | iPhone Duo는 옆 세로 바와 분할 보기, iPad는 떠 있는 사이드바 |
+| 그 밖 | Windows 11 (`src/components`) | - |
+
+- 모바일 두 디자인은 동작을 `src/mobile`에서 함께 쓰고, 화면과 스타일만 따로 둡니다.
+- 다른 기기의 디자인은 주소 뒤에 `?os=ios`, `?os=android`, `?os=windows`를 붙여 볼 수 있습니다.
+- iOS는 상태 표시줄 설정과 시작 이미지를 홈 화면에 추가할 때 저장합니다. 예전에 추가한 아이콘은 지우고 다시 추가해야 새 디자인이 온전히 적용됩니다.
+
 ## 주요 기능
 
 **탐색**
@@ -43,7 +57,7 @@ YouTube 플레이리스트를 **Windows 11 파일 탐색기처럼** 관리하는
 
 **PWA / 모바일**
 - 홈 화면에 설치(시작 메뉴 → 앱 설치, iOS는 공유 → 홈 화면에 추가 안내)
-- 바탕 화면과 같은 디자인의 앱 아이콘·마스커블 아이콘·iOS 시작 화면(밝은/어두운 테마)
+- 앱 아이콘·마스커블 아이콘, 부팅 화면과 이어지는 iOS 시작 화면
 - iOS 노치·홈 표시줄 안전 영역 대응, 오프라인에서도 앱 셸과 데모 모드 실행
 - 아이콘과 시작 화면 다시 만들기: `node scripts/generate-pwa-assets.mjs`
 
@@ -67,4 +81,4 @@ npx pnpm@9 dev
 
 ## 기술 스택
 
-Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · jotai · TanStack Query · Fluent UI Icons · YouTube Data API v3
+Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · jotai · TanStack Query · Fluent UI Icons(Windows, MIT) · Material Symbols(Android, Apache-2.0) · Framework7 Icons(iOS, MIT) · YouTube Data API v3

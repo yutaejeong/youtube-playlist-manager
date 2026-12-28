@@ -2,6 +2,7 @@
 
 import { atom, useAtomValue, useStore } from "jotai";
 import { useEffect } from "react";
+import { currentOS } from "@/lib/platform";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -25,10 +26,6 @@ export const isStandalone = () =>
   (window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
-export const isIOS = () =>
-  typeof navigator !== "undefined" &&
-  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
-
 /** 서비스 워커 등록 + 설치 프롬프트 보관. App에서 한 번 호출 */
 export function usePwaSetup() {
   const store = useStore();
@@ -45,7 +42,18 @@ export function usePwaSetup() {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then((reg) => {
+          // 첫 방문 때 받은 이 기기용 번들은 서비스 워커가 못 봤으므로, 오프라인 실행을 위해 목록을 넘겨준다
+          const urls = performance
+            .getEntriesByType("resource")
+            .map((r) => r.name)
+            .filter((u) => u.startsWith(window.location.origin + "/_next/static/") || u.includes("/fonts/"));
+          reg.active?.postMessage({ type: "cache", urls });
+        })
+        .catch(() => {});
     }
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
@@ -60,7 +68,7 @@ export function useInstall() {
   const installed = useAtomValue(installedAtom);
   const store = useStore();
   const standalone = isStandalone();
-  const ios = isIOS();
+  const ios = currentOS() === "ios";
   return {
     available: !standalone && !installed && (!!prompt || ios),
     ios: ios && !prompt,
