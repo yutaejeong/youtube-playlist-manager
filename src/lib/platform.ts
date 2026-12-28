@@ -10,6 +10,7 @@ export const DETECT_OS = `(function(){
 var u=navigator.userAgent,q=/[?&]os=(ios|android|windows)\\b/.exec(location.search);
 var o=q?q[1]:/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"ios":/Android/.test(u)?"android":"windows";
 document.documentElement.dataset.os=o;
+if(navigator.standalone&&/[?&]pwa=2\\b/.test(location.search))document.documentElement.dataset.pwa="2";
 var d=screen.height-innerHeight;
 if(navigator.standalone&&innerWidth<innerHeight&&d>0&&d<80)document.documentElement.style.setProperty("--boot-y",-d/2+"px");})()`;
 

@@ -167,6 +167,7 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
     <Screen
       title={p.sel ? (n ? `${n}개 선택됨` : "항목 선택") : pl?.title ?? ""}
       large={false}
+      art={pl?.thumbnail}
       onBack={p.sel ? undefined : back}
       lead={p.sel ? [{ label: "모두 선택", text: true, onClick: p.selectAll }] : []}
       trail={trail}

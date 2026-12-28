@@ -8,6 +8,7 @@ import { useDrag } from "@/mobile/gestures";
 import { playerExpandedAtom } from "@/mobile/nav";
 import { usePlayer } from "@/mobile/player";
 import { Thumb } from "@/mobile/Thumb";
+import { useAmbient } from "./ambient";
 import { Icon } from "./icons";
 import { barsMinAtom } from "./state";
 
@@ -35,11 +36,12 @@ export function Player() {
       if (open ? dy > 140 || vy > 0.5 : dy < -24) setOpen(!open);
     },
   });
+  const ambient = useAmbient(p.cur?.thumbnail);
   if (!p.cur) return null;
   const { cur, time } = p;
   const pct = time.total ? (time.cur / time.total) * 100 : 0;
   return (
-    <section ref={box} className="player glass" data-open={open || undefined} data-min={min || undefined} aria-label="지금 재생 중">
+    <section ref={box} style={ambient} className="player glass" data-open={open || undefined} data-min={min || undefined} aria-label="지금 재생 중">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {cur.thumbnail && <img className="player-aura" src={cur.thumbnail} alt="" />}
       <button className="player-grip" aria-label="작게 보기" onClick={() => setOpen(false)} />

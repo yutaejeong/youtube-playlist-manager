@@ -1,11 +1,12 @@
 "use client";
 
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useRef, useState, type ReactNode } from "react";
 import { usePullRefresh } from "@/mobile/gestures";
 import type { IconName } from "@/mobile/iconNames";
+import { useAmbient } from "./ambient";
 import { Icon } from "./icons";
-import { barsMinAtom } from "./state";
+import { barsMinAtom, isSplit, layoutAtom } from "./state";
 
 export interface BarItem {
   icon?: IconName;
@@ -49,6 +50,7 @@ export function Screen({
   trail = [],
   onRefresh,
   toolbar,
+  art,
   children,
 }: {
   title: string;
@@ -58,16 +60,21 @@ export function Screen({
   trail?: BarItem[];
   onRefresh?: () => Promise<unknown>;
   toolbar?: ReactNode;
+  /** 화면 위쪽 색을 뽑을 그림 */
+  art?: string;
   children: ReactNode;
 }) {
   const scroll = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);
+  const [edge, setEdge] = useState(false);
+  // 나란히 놓인 두 화면은 상태 표시줄을 함께 쓰므로 같은 색이어야 한다
+  const ambient = useAmbient(isSplit(useAtomValue(layoutAtom)) ? undefined : art);
   const setMin = useSetAtom(barsMinAtom);
   const last = useRef(0);
   usePullRefresh(scroll, onRefresh);
   const leading: BarItem[] = [...(onBack ? [{ icon: "back" as const, label: "뒤로", onClick: onBack }] : []), ...lead];
   return (
-    <div className="screen" data-past={past || undefined}>
+    <div className="screen" style={ambient} data-past={past || undefined} data-edge={edge || undefined}>
       <div
         ref={scroll}
         className="scroll"
@@ -76,6 +83,7 @@ export function Screen({
           if (e.target !== e.currentTarget) return;
           const el = e.currentTarget;
           const y = el.scrollTop;
+          setEdge(y > 6);
           setPast(y > (large ? 46 : 120));
           const d = y - last.current;
           if (y < 24) setMin(false);

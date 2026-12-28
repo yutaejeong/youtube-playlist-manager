@@ -1,32 +1,29 @@
 "use client";
 
-import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { usePwaSetup } from "@/hooks/install";
 import { useDarkMode } from "@/hooks/theme";
 import { useSession } from "@/hooks/useSession";
-import { setThemeColor } from "@/lib/platform";
 import { useActions } from "@/mobile/actions";
 import { useLibrary } from "@/mobile/data";
 import { useDrag } from "@/mobile/gestures";
-import { ask } from "@/mobile/layers";
-import { navAtom, useNav, type RouteEntry, type Tab } from "@/mobile/nav";
+import { ask, layersAtom } from "@/mobile/layers";
+import { navAtom, playerExpandedAtom, useNav, type RouteEntry, type Tab } from "@/mobile/nav";
 import { popControl, StackView } from "@/mobile/StackView";
 import { useViewport } from "@/mobile/viewport";
 import { playerAtom } from "@/store/atoms";
+import { fixInsets, syncBand } from "./ambient";
 import { Icon } from "./icons";
 import { Layers, Toasts } from "./Layers";
 import { Player } from "./Player";
 import { PlaylistScreen } from "./PlaylistScreen";
 import { HomeScreen, LibraryScreen, RecycleScreen, SearchScreen, SettingsScreen, SignInScreen } from "./screens";
-import { barsMinAtom, isSplit, layoutAtom, pickLayout, queryAtom } from "./state";
+import { SearchField } from "./SearchField";
+import { barsMinAtom, isSplit, layoutAtom, pickLayout } from "./state";
+import { TABS, TabBar } from "./TabBar";
 
-const TABS = [
-  ["home", "홈"],
-  ["library", "보관함"],
-  ["settings", "설정"],
-] as const;
 const ALL: Tab[] = ["home", "library", "search", "settings"];
 
 /** 화면 어디서든 오른쪽으로 밀어 뒤로. 손가락을 따라 두 화면이 함께 움직인다 */
@@ -85,91 +82,6 @@ function Stack({ tab, root, placeholder }: { tab: Tab; root: React.ReactNode; pl
     <div ref={ref} className="pane">
       <StackView entries={entries} root={root} render={render} exitMs={420} />
     </div>
-  );
-}
-
-function SearchField({ inputRef, onBlurEmpty }: { inputRef: RefObject<HTMLInputElement>; onBlurEmpty?: () => void }) {
-  const [q, setQ] = useAtom(queryAtom);
-  return (
-    <label className="searchfield">
-      <Icon n="search" size={20} />
-      <input
-        ref={inputRef}
-        type="search"
-        enterKeyHint="search"
-        autoCorrect="off"
-        placeholder="동영상, 채널, 플레이리스트"
-        aria-label="검색"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        onBlur={() => !q && onBlurEmpty?.()}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      />
-      {q && (
-        <button
-          type="button"
-          aria-label="지우기"
-          onClick={() => {
-            setQ("");
-            inputRef.current?.focus();
-          }}
-        >
-          <Icon n="clear" size={18} />
-        </button>
-      )}
-    </label>
-  );
-}
-
-/** Liquid Glass 탭 바. 검색을 누르면 탭이 한 점으로 모이고 검색창이 펼쳐진다 */
-function TabBar({ side }: { side: boolean }) {
-  const { tab } = useAtomValue(navAtom);
-  const nav = useNav();
-  const [min, setMin] = useAtom(barsMinAtom);
-  const input = useRef<HTMLInputElement>(null);
-  const [last, setLast] = useState<Tab>("home");
-  if (tab !== "search" && last !== tab) setLast(tab);
-  const searching = tab === "search";
-  const shown = searching ? last : tab;
-  const collapsed = !side && (searching || min);
-  const index = TABS.findIndex(([id]) => id === shown);
-  return (
-    <nav className="tabbar" data-search={(searching && !side) || undefined} data-min={collapsed || undefined} aria-label="탭 바">
-      <div className="glass tabs" style={{ "--i": index } as React.CSSProperties} data-off={(searching && side) || undefined}>
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            aria-label={label}
-            aria-current={tab === id ? "page" : undefined}
-            data-shown={shown === id || undefined}
-            onClick={() => {
-              if (min && !searching) return setMin(false);
-              nav.tab(id);
-            }}
-          >
-            <Icon n={id} size={25} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="glass search-pill">
-        {searching && !side ? (
-          <SearchField inputRef={input} />
-        ) : (
-          <button
-            aria-label="검색"
-            aria-current={searching ? "page" : undefined}
-            onClick={() => {
-              flushSync(() => nav.tab("search"));
-              // 손짓 안에서 바로 초점을 줘야 iOS가 키보드를 올린다
-              input.current?.focus({ preventScroll: true });
-            }}
-          >
-            <Icon n="search" size={23} />
-          </button>
-        )}
-      </div>
-    </nav>
   );
 }
 
@@ -276,6 +188,7 @@ export function IosApp({ onReady }: { onReady: () => void }) {
   const [side, setSide] = useState<"left" | "right">("right");
   useLayoutEffect(() => {
     setLayout(layout);
+    fixInsets(probe.current!);
     // Duo의 세로 바는 카메라가 있는 쪽에 놓인다: 가로로 들면 안전 영역이 더 넓은 쪽
     const cs = getComputedStyle(probe.current!);
     setSide(w > h && parseFloat(cs.paddingLeft) > parseFloat(cs.paddingRight) ? "left" : "right");
@@ -288,11 +201,46 @@ export function IosApp({ onReady }: { onReady: () => void }) {
       if (open === "recycle") nav.show("library", { kind: "recycle" });
     },
   });
+  // 상태 표시줄 색: 보이는 화면 · 플레이어 · 시트가 바뀔 때마다 맞춘다
+  const { tab, stacks } = useAtomValue(navAtom);
+  const layers = useAtomValue(layersAtom);
+  const playing = useAtomValue(playerAtom);
+  const expanded = useAtomValue(playerExpandedAtom);
+  const dim = layers.some((l) => !l.closing && l.type !== "menu") ? (dark ? 50 : 20) : 0;
   useEffect(() => {
-    const color = dark ? "#000000" : "#ffffff";
-    setThemeColor(color);
-    document.documentElement.style.backgroundColor = document.body.style.backgroundColor = color;
-  }, [dark]);
+    const on = () => syncBand(dim);
+    on();
+    window.addEventListener("ambient", on);
+    window.addEventListener("boot-fade", on);
+    return () => {
+      window.removeEventListener("ambient", on);
+      window.removeEventListener("boot-fade", on);
+    };
+  }, [dark, dim, tab, stacks, playing, expanded, layout, s.session]);
+  // 누른 자리에서 유리가 빛난다
+  useEffect(() => {
+    let el: HTMLElement | null = null;
+    const down = (e: PointerEvent) => {
+      el = (e.target as Element).closest<HTMLElement>(".glass");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--gx", `${e.clientX - r.left}px`);
+      el.style.setProperty("--gy", `${e.clientY - r.top}px`);
+      el.dataset.press = "";
+    };
+    const up = () => {
+      delete el?.dataset.press;
+      el = null;
+    };
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, []);
   useEffect(() => {
     if (!s.booting) onReady();
   }, [s.booting, onReady]);

@@ -28,6 +28,11 @@ export function BootLoader({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(load, [load]);
 
+  // 부팅 화면이 걷힐 때 상태 표시줄 색도 함께 바뀌도록 알린다
+  useEffect(() => {
+    if (phase === "fade") window.dispatchEvent(new Event("boot-fade"));
+  }, [phase]);
+
   const onReady = useCallback(() => {
     setTimeout(
       () => {
