@@ -1,0 +1,29 @@
+/** 부팅 화면 스타일. 번들보다 먼저 그려져야 하므로 HTML에 그대로 넣는다. */
+export const BOOT_CSS = `
+html,body{height:100%;margin:0;overflow:hidden;background:#000;overscroll-behavior:none}
+#boot{position:fixed;inset:0;z-index:99999;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .35s ease;font:14px/1.6 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#boot[data-done]{opacity:0;pointer-events:none}
+#boot>div{display:none;flex-direction:column;align-items:center}
+html[data-os=ios] #boot>.b-ios,html[data-os=android] #boot>.b-android,html[data-os=windows] #boot>.b-windows{display:flex}
+.b-bar{position:relative;overflow:hidden;border-radius:9px}
+.b-bar i{position:absolute;inset:0;border-radius:inherit}
+/* 시작 이미지는 화면 전체, 앱은 상태 표시줄 아래부터 그려지므로 로고가 튀지 않게 맞춘다 */
+#boot>.b-ios{transform:translateY(var(--boot-y,0px))}
+.b-ios .b-bar{width:128px;height:5px;margin-top:64px;background:#3a3a3c;opacity:0;animation:b-in .3s .5s forwards}
+.b-ios .b-bar i{background:#fff;transform-origin:0;animation:b-fill 6s cubic-bezier(.1,.7,.2,1) .5s both}
+.b-android .b-bar{width:150px;height:4px;margin-top:72px;background:#2a2d2e;opacity:0;animation:b-in .3s .4s forwards}
+.b-android .b-bar i{width:40%;background:#3ddc84;animation:b-slide 1.3s cubic-bezier(.4,0,.2,1) infinite}
+.b-android svg{animation:b-pop .6s cubic-bezier(.2,1.2,.3,1) both}
+.b-windows .b-ring{position:relative;width:44px;height:44px;margin-top:min(20vh,150px)}
+.b-ring i{position:absolute;inset:0;opacity:0;animation:b-orbit 4.2s infinite}
+.b-ring i:before{content:"";position:absolute;left:50%;top:0;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff}
+.b-ring i:nth-child(2){animation-delay:.18s}.b-ring i:nth-child(3){animation-delay:.36s}.b-ring i:nth-child(4){animation-delay:.54s}.b-ring i:nth-child(5){animation-delay:.72s}
+#boot>.b-fail{display:flex;position:absolute;left:24px;right:24px;bottom:calc(48px + env(safe-area-inset-bottom,0px));text-align:center;gap:14px}
+.b-fail button{font:inherit;color:#fff;background:#2c2c2e;border:0;border-radius:99px;min-height:48px;padding:0 28px}
+@keyframes b-in{to{opacity:1}}
+@keyframes b-fill{from{transform:scaleX(.02)}to{transform:scaleX(.94)}}
+@keyframes b-slide{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+@keyframes b-pop{from{opacity:0;transform:scale(.8)}}
+@keyframes b-orbit{0%{opacity:1;transform:rotate(225deg);animation-timing-function:ease-out}8%{transform:rotate(345deg);animation-timing-function:linear}30%{transform:rotate(455deg);animation-timing-function:ease-in-out}40%{transform:rotate(690deg);animation-timing-function:linear}60%{opacity:1;transform:rotate(815deg);animation-timing-function:ease-out}75%{opacity:0;transform:rotate(945deg)}76%,100%{opacity:0;transform:rotate(945deg)}}
+@media (prefers-reduced-motion:reduce){#boot *{animation-duration:.01s!important;animation-iteration-count:1!important}.b-ring{visibility:hidden}}
+`;
