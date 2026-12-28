@@ -10,7 +10,7 @@
   --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.108 23.4%, 1.114 25.3%, 1.095 29%, 1.021 37.6%, .995 43.8%, .987 50%, 1.001 71%, 1);
   --ease: cubic-bezier(.32, .72, 0, 1);
   /* 아래 바가 차지하는 높이 */
-  --tab-h: 62px; --tab-b: max(var(--sab) - 8px, 16px); --edge: 20px;
+  --tab-h: 62px; --tab-b: max(var(--sab) - 13px, 16px); --edge: 20px;
   --top: calc(var(--sat) + 60px); --bottom: calc(var(--tab-b) + var(--tab-h) + 20px);
   --side-l: 0px; --side-r: 0px;
 }
@@ -20,7 +20,7 @@
   --glass: #2a2a2e73; --glass-hi: #ffffff8c; --glass-lo: #ffffff14; --glass-edge: #0006; --glass-in: #ffffff1f; --glass-shadow: 0 10px 34px #00000080; --thumb-pill: #ffffff2e;
   --amb-s: .62; --amb-l: 17%;
 }
-/* 화면 위쪽의 은은한 색. body 배경색(=상태 표시줄)과 늘 같다 */
+/* 화면 위쪽의 은은한 색 */
 :root, .screen, .player { --amb: hsl(var(--h) calc(var(--s) * var(--amb-s)) var(--amb-l)); }
 *, ::before, ::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
@@ -45,7 +45,10 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--elev); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* ── 뼈대 ── */
-.app { position: fixed; inset: 0; background: var(--bg); overflow: hidden; }
+.app { position: fixed; inset: 0; overflow: hidden; }
+/* Safari는 화면 끝에 붙은 fixed 요소의 색으로 위아래 막대를 칠한다. 화면들 뒤에 깔려 보이지는 않는다 */
+.edge { position: fixed; left: 0; right: 0; top: 0; height: 12px; background-color: var(--edge-top, var(--amb)); pointer-events: none; }
+.edge.bottom { top: auto; bottom: 0; background-color: var(--edge-bottom, var(--bg)); }
 .shell, .stack, .page, .screen { position: absolute; inset: 0; }
 .tab { position: absolute; inset: 0; display: none; }
 .tab[data-active] { display: flex; }
@@ -69,8 +72,8 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 [data-pulling] > .ptr, [data-refreshing] > .ptr { opacity: 1; }
 [data-pulling] > .ptr i { animation: none; }
 
-/* 스크롤된 내용은 위로 갈수록 흐려지며 상태 표시줄 색에 스며든다 */
-.screen::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--sat) + 72px); pointer-events: none; background: linear-gradient(var(--amb) calc(var(--sat) + 2px), color-mix(in srgb, var(--amb) 62%, transparent) 50%, transparent); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); opacity: 0; transition: opacity .25s; }
+/* 스크롤된 내용은 시계 뒤까지 지나가며 위로 갈수록 흐려진다. 잘린 선이 보이지 않게 끝을 서서히 푼다 */
+.screen::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--sat) + 68px); pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--amb) 90%, transparent), color-mix(in srgb, var(--amb) 84%, transparent) 72%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); opacity: 0; transition: opacity .25s; }
 .screen[data-edge]::before { opacity: 1; }
 .navbar { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(var(--sat) + 8px) calc(16px + var(--sar)) 0 calc(16px + var(--sal)); pointer-events: none; }
 .bar-group { display: flex; flex: none; height: 44px; border-radius: 22px; pointer-events: auto; animation: bubble .45s var(--spring); }
@@ -84,7 +87,7 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 .bar-group.trail { margin-left: auto; }
 .nav-title { position: absolute; left: 124px; right: 124px; text-align: center; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .3s var(--ease); }
 [data-past] .nav-title { opacity: 1; transform: none; }
-.large-title { padding: 2px 20px 10px; font-size: 34px; line-height: 41px; font-weight: 700; }
+.large-title { padding: 2px 20px 10px; font-size: 34px; line-height: 41px; font-weight: 700; opacity: calc(1 - var(--gone, 0)); }
 
 /* ── 탭 바 ── */
 .tabbar { position: absolute; z-index: 3; left: calc(var(--edge) + var(--sal)); right: calc(var(--edge) + var(--sar)); bottom: var(--tab-b); display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; pointer-events: none; transition: bottom .3s var(--ease); }
@@ -247,7 +250,7 @@ button.cell:active { background: var(--fill); }
 }
 
 /* ── 로그인 ── */
-.signin { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; padding: calc(24px + var(--sat)) calc(28px + var(--sar)) calc(20px + var(--sab)) calc(28px + var(--sal)); animation: fade .5s; }
+.signin { position: absolute; inset: 0; background: linear-gradient(var(--amb), var(--bg) 380px); display: flex; flex-direction: column; overflow-y: auto; padding: calc(24px + var(--sat)) calc(28px + var(--sar)) calc(20px + var(--sab)) calc(28px + var(--sal)); animation: fade .5s; }
 .signin > div { width: 100%; max-width: 440px; margin: 0 auto; }
 .signin-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 16px 0; }
 .signin-body img { border-radius: 20px; }

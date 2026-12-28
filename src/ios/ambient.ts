@@ -4,8 +4,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { setThemeColor } from "@/lib/platform";
 
 /**
- * 화면 맨 위의 은은한 색(--amb). 시계가 있는 상태 표시줄은 iOS가 body 배경색으로 직접 칠하므로,
- * 화면 위쪽 색과 body 배경색을 늘 같게 두어 한 화면처럼 이어지게 한다.
+ * 화면 맨 위의 은은한 색(--amb). 그림이 있는 화면은 그림에서 뽑는다.
+ * 앱 밖(Safari의 위아래 막대, 뷰포트가 짧을 때 남는 아래쪽 띠)은 iOS가 배경색으로 칠하므로 맞닿은 화면 색과 같게 둔다.
  */
 type Hue = { h: number; s: number };
 const cache = new Map<string, Promise<Hue | null>>();
@@ -60,31 +60,23 @@ export function useAmbient(src?: string): CSSProperties | undefined {
   return hue ? ({ "--h": hue.h, "--s": `${hue.s}%` } as CSSProperties) : undefined;
 }
 
-/** 지금 맨 앞에 보이는 화면의 색으로 상태 표시줄을 맞춘다. dim은 시트 뒤를 어둡게 하는 정도(%) */
-export function syncBand(dim: number) {
-  const boot = document.getElementById("boot");
-  const pages = document.querySelectorAll(".tab[data-active] .page:not([data-state=exit]) > .screen");
-  const el = document.querySelector(".player[data-open]") ?? pages[pages.length - 1] ?? document.documentElement;
-  const amb = getComputedStyle(el).getPropertyValue("--amb").trim();
-  const color = boot && boot.dataset.done === undefined ? "#000" : dim ? `color-mix(in srgb, ${amb}, #000 ${dim}%)` : amb;
-  document.documentElement.style.backgroundColor = document.body.style.backgroundColor = color;
-  setThemeColor(color);
-}
+const css = (el: Element, name: string) => getComputedStyle(el).getPropertyValue(name).trim();
 
-/**
- * iOS 27은 페이지를 상태 표시줄 아래부터 그리면서도 위쪽 안전 영역을 또 알려줘 여백이 두 번 생긴다(webkit.org/b/313800).
- * 이미 비켜난 만큼을 뺀다. ?pwa=2로 시작한 앱만 상태 표시줄 방식(default)이 확실하므로 그때만 고친다.
- */
-export function fixInsets(probe: HTMLElement) {
+/** 지금 맨 앞에 보이는 화면의 위아래 색으로 앱 바깥을 맞춘다. dim은 시트 뒤를 어둡게 하는 정도(%) */
+export function syncEdges(dim: number) {
   const root = document.documentElement;
-  if (root.dataset.pwa !== "2") return;
-  const { innerWidth: w, innerHeight: h, screen } = window;
-  const long = Math.max(screen.width, screen.height);
-  const short = Math.min(screen.width, screen.height);
-  const full = h > w ? long : short;
-  const wide = h > w ? short : long;
-  const gap = Math.abs(w - wide) < 2 ? full - h : 0;
-  const env = parseFloat(getComputedStyle(probe).paddingTop) || 0;
-  if (gap > 8 && gap < 120) root.style.setProperty("--sat", `${Math.max(0, env - gap)}px`);
-  else root.style.removeProperty("--sat");
+  const boot = document.getElementById("boot");
+  if (boot && boot.dataset.done === undefined) return; // 부팅 중에는 boot.ts의 배경색 그대로
+  const pages = document.querySelectorAll(".tab[data-active] .page:not([data-state=exit]) > .screen");
+  const el = document.querySelector(".player[data-open]") ?? pages[pages.length - 1] ?? root;
+  const sheet = document.querySelector(".layer:not([data-closing]) .sheet[data-tall]");
+  const mix = (c: string) => (dim ? `color-mix(in srgb, ${c}, #000 ${dim}%)` : c);
+  const top = mix(css(el, "--amb"));
+  const bottom = sheet ? css(sheet, "--bg") : mix(css(root, "--bg"));
+  root.style.setProperty("--edge-top", top);
+  root.style.setProperty("--edge-bottom", bottom);
+  root.style.backgroundColor = document.body.style.backgroundColor = bottom;
+  // Safari는 배경색이 바뀐 것을 놓치기도 해서, theme-color를 잠깐 흔들어 다시 읽게 한다
+  setThemeColor(top + "fe");
+  requestAnimationFrame(() => setThemeColor(top));
 }

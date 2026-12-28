@@ -2,13 +2,20 @@
 export const BOOT_CSS = `
 html,body{height:100%;margin:0;overflow:hidden;background:#000;overscroll-behavior:none}
 #boot{position:fixed;inset:0;z-index:99999;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .35s ease;font:14px/1.6 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+/* iOS: 문서가 화면보다 짧으면 홈 화면 앱의 뷰포트가 상태 표시줄 높이만큼 짧게 남아 아래에 빈 띠가 생긴다(webkit.org/b/301108).
+   문서를 화면만큼 늘려 두면 iOS가 뷰포트를 화면 전체로 키운다. overflow:hidden이면 늘린 것이 소용없다 */
+html[data-os=ios],html[data-os=ios] body{overflow:visible}
+html[data-os=ios][data-app]{min-height:min(max(100lvh,var(--sh,0px)),calc(100% + env(safe-area-inset-top,0px)))}
+html[data-os=ios][data-app] #boot{bottom:auto;height:100lvh}
+/* Safari 탭: 도구 막대 색은 처음 그릴 때의 배경색과 fixed 요소에서 정해져 검은색이 남는다. 부팅 화면만 검게 한다 */
+html[data-os=ios]:not([data-app]),html[data-os=ios]:not([data-app]) body{background:#fff}
+@media (prefers-color-scheme:dark){html[data-os=ios]:not([data-app]),html[data-os=ios]:not([data-app]) body{background:#000}}
+html[data-os=ios]:not([data-app]) #boot{position:absolute}
 #boot[data-done]{opacity:0;pointer-events:none}
 #boot>div{display:none;flex-direction:column;align-items:center}
 html[data-os=ios] #boot>.b-ios,html[data-os=android] #boot>.b-android,html[data-os=windows] #boot>.b-windows{display:flex}
 .b-bar{position:relative;overflow:hidden;border-radius:9px}
 .b-bar i{position:absolute;inset:0;border-radius:inherit}
-/* 시작 이미지는 화면 전체, 앱은 상태 표시줄 아래부터 그려지므로 로고가 튀지 않게 맞춘다 */
-#boot>.b-ios{transform:translateY(var(--boot-y,0px))}
 .b-ios .b-bar{width:128px;height:5px;margin-top:64px;background:#3a3a3c;opacity:0;animation:b-in .3s .5s forwards}
 .b-ios .b-bar i{background:#fff;transform-origin:0;animation:b-fill 6s cubic-bezier(.1,.7,.2,1) .5s both}
 .b-android .b-bar{width:150px;height:4px;margin-top:72px;background:#2a2d2e;opacity:0;animation:b-in .3s .4s forwards}

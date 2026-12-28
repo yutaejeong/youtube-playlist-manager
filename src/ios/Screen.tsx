@@ -84,10 +84,17 @@ export function Screen({
           const el = e.currentTarget;
           const y = el.scrollTop;
           setEdge(y > 6);
-          setPast(y > (large ? 46 : 120));
+          if (large && y < 120) el.style.setProperty("--gone", String(Math.min(1, Math.max(0, (y - 14) / 34))));
+          if (large) setPast(y > 50);
+          else {
+            // 본문의 제목이 바 뒤로 지나간 뒤에 작은 제목을 보인다
+            const h1 = el.querySelector(".hero h1")?.getBoundingClientRect();
+            const bar = el.parentElement!.querySelector(".nav-title")!.getBoundingClientRect();
+            setPast(h1 ? h1.bottom < bar.bottom : y > 120);
+          }
           const d = y - last.current;
           if (y < 24) setMin(false);
-          else if (Math.abs(d) > 6 && y + el.clientHeight < el.scrollHeight - 8) setMin(d > 0);
+          else if (Math.abs(d) > 6 && el.scrollHeight - el.clientHeight > 160 && y + el.clientHeight < el.scrollHeight - 8) setMin(d > 0);
           last.current = y;
         }}
       >

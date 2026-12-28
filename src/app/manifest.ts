@@ -7,8 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "YT 탐색기",
     description: "YouTube 플레이리스트를 파일처럼 관리하세요.",
     lang: "ko",
-    // pwa=2: 상태 표시줄 방식을 default로 바꾼 뒤에 설치한 앱이라는 표시 (ios/ambient.ts의 fixInsets)
-    start_url: "/?pwa=2",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],

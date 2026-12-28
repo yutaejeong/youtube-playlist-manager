@@ -14,7 +14,7 @@ import { navAtom, playerExpandedAtom, useNav, type RouteEntry, type Tab } from "
 import { popControl, StackView } from "@/mobile/StackView";
 import { useViewport } from "@/mobile/viewport";
 import { playerAtom } from "@/store/atoms";
-import { fixInsets, syncBand } from "./ambient";
+import { syncEdges } from "./ambient";
 import { Icon } from "./icons";
 import { Layers, Toasts } from "./Layers";
 import { Player } from "./Player";
@@ -188,7 +188,6 @@ export function IosApp({ onReady }: { onReady: () => void }) {
   const [side, setSide] = useState<"left" | "right">("right");
   useLayoutEffect(() => {
     setLayout(layout);
-    fixInsets(probe.current!);
     // Duo의 세로 바는 카메라가 있는 쪽에 놓인다: 가로로 들면 안전 영역이 더 넓은 쪽
     const cs = getComputedStyle(probe.current!);
     setSide(w > h && parseFloat(cs.paddingLeft) > parseFloat(cs.paddingRight) ? "left" : "right");
@@ -201,14 +200,14 @@ export function IosApp({ onReady }: { onReady: () => void }) {
       if (open === "recycle") nav.show("library", { kind: "recycle" });
     },
   });
-  // 상태 표시줄 색: 보이는 화면 · 플레이어 · 시트가 바뀔 때마다 맞춘다
+  // 앱 바깥 색: 보이는 화면 · 플레이어 · 시트가 바뀔 때마다 맞춘다
   const { tab, stacks } = useAtomValue(navAtom);
   const layers = useAtomValue(layersAtom);
   const playing = useAtomValue(playerAtom);
   const expanded = useAtomValue(playerExpandedAtom);
   const dim = layers.some((l) => !l.closing && l.type !== "menu") ? (dark ? 50 : 20) : 0;
   useEffect(() => {
-    const on = () => syncBand(dim);
+    const on = () => syncEdges(dim);
     on();
     window.addEventListener("ambient", on);
     window.addEventListener("boot-fade", on);
@@ -260,6 +259,8 @@ export function IosApp({ onReady }: { onReady: () => void }) {
 
   return (
     <div className="app" data-layout={layout} data-side={side}>
+      <i className="edge" />
+      <i className="edge bottom" />
       <span ref={probe} className="probe" />
       {s.booting ? null : s.session ? <Shell onSignOut={signOut} /> : <SignInScreen busy={s.busy} error={s.error} signIn={s.signIn} />}
       <Toasts />
