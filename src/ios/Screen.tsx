@@ -7,6 +7,7 @@ import type { IconName } from "@/mobile/iconNames";
 import { useAmbient } from "./ambient";
 import { scrollState } from "./flow";
 import { Icon } from "./icons";
+import { Marquee } from "./Marquee";
 import { barsMinAtom, isSplit, layoutAtom } from "./state";
 
 export interface BarItem {
@@ -112,7 +113,7 @@ export function Screen({
       <header className="navbar">
         <BarGroup items={leading} className="lead" />
         <h2 className="nav-title" aria-hidden={!past}>
-          {title}
+          <Marquee text={title} />
         </h2>
         <BarGroup items={trail} className="trail" />
       </header>
