@@ -22,6 +22,11 @@
 }
 /* 화면 위쪽의 은은한 색 */
 :root, .screen, .player { --amb: hsl(var(--h) calc(var(--s) * var(--amb-s)) var(--amb-l)); }
+/* os-native-ui: 앱의 글꼴과 강조색. 나머지는 패키지의 값을 그대로 쓴다 */
+.nui-scope {
+  --nui-font: -apple-system, system-ui, "SF Pro Text", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --nui-color-accent-text: var(--tint); --nui-color-danger: var(--red); --nui-color-danger-text: var(--red);
+}
 *, ::before, ::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body { background: var(--bg); color: var(--label); font: 400 17px/22px -apple-system, system-ui, "SF Pro Text", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }

@@ -110,6 +110,21 @@
   color-scheme: dark;
 }
 
+/* os-native-ui: 앱의 글꼴과 강조색. 탐색기는 빽빽한 화면이라 본문을 13px로 둔다 */
+.nui-scope {
+  --nui-font: var(--font);
+  --nui-font-body-size: 0.8125rem;
+  --nui-font-label-size: 0.8125rem;
+  --nui-button-text-medium: 0.8125rem / 1.25rem;
+  --nui-text-field-label-text: 0.75rem / 1rem;
+  --nui-text-field-label-fg: var(--text-2);
+  --nui-text-field-gap: 4px;
+  --nui-list-title-text: 400 0.75rem / 1rem;
+  --nui-list-title-fg: var(--text-2);
+  --nui-segmented-control-text: 400 0.8125rem / 1.25rem;
+  --nui-color-accent-text: var(--accent);
+}
+
 html,
 body {
   height: 100%;

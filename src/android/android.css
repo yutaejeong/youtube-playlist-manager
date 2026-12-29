@@ -25,6 +25,25 @@
   --surface-container-high: #362624; --surface-container-highest: #42302f;
   --inverse-surface: #f9dcd9; --inverse-on-surface: #3d2c2a; --inverse-primary: #c00017;
 }
+/* os-native-ui: 패키지의 accent는 강조색만 바꾸므로, 시드 색으로 물든 면과 보조 색은 여기서 맞춘다 */
+.nui-scope {
+  --nui-font: system-ui, Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --nui-color-bg: var(--surface); --nui-color-surface: var(--surface-container-low); --nui-color-text: var(--on-surface); --nui-color-text-secondary: var(--on-surface-variant); --nui-color-text-tertiary: var(--on-surface-variant);
+  --nui-color-separator: var(--outline-variant); --nui-color-border: var(--outline-variant); --nui-color-border-strong: var(--on-surface-variant);
+  --nui-color-disabled: color-mix(in srgb, var(--on-surface) 10%, transparent); --nui-color-on-disabled: color-mix(in srgb, var(--on-surface-variant) 38%, transparent); --nui-color-disabled-strong: color-mix(in srgb, var(--on-surface) 38%, transparent); --nui-color-on-disabled-strong: var(--surface);
+  --nui-color-subtle-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  --nui-color-neutral-soft: var(--secondary-container); --nui-color-neutral-soft-hover: color-mix(in srgb, var(--secondary-container) 92%, var(--on-secondary-container)); --nui-color-neutral-soft-press: var(--secondary-container); --nui-color-on-neutral-soft: var(--on-secondary-container); --nui-color-neutral-text: var(--on-surface);
+  --nui-color-accent-hover: color-mix(in srgb, var(--primary) 92%, var(--on-primary)); --nui-color-accent-press: var(--primary); --nui-color-on-accent: var(--on-primary); --nui-color-accent-text: var(--primary);
+  --nui-color-accent-soft: var(--primary-container); --nui-color-accent-soft-hover: color-mix(in srgb, var(--primary-container) 92%, var(--on-primary-container)); --nui-color-accent-soft-press: var(--primary-container); --nui-color-on-accent-soft: var(--on-primary-container);
+  --nui-color-danger: var(--error); --nui-color-on-danger: var(--on-error); --nui-color-danger-text: var(--error); --nui-color-danger-soft: var(--error-container); --nui-color-on-danger-soft: var(--on-error-container);
+  --nui-focus-color: var(--primary); --nui-focus-shadow: inset 0 0 0 4px var(--surface);
+  --nui-icon-button-fg: var(--on-surface-variant); --nui-icon-button-secondary-bg-selected: var(--secondary-container); --nui-icon-button-secondary-fg-selected: var(--on-secondary-container);
+  --nui-text-field-label-fg: var(--on-surface-variant); --nui-text-field-placeholder: var(--on-surface-variant); --nui-text-field-outline-border: var(--outline);
+  --nui-search-field-bg: var(--surface-container-high); --nui-search-field-bg-focus: var(--surface-container-high); --nui-search-field-icon-fg: var(--on-surface-variant); --nui-search-field-shadow-focus: 0 0 0 2px var(--primary);
+  --nui-switch-border: var(--outline); --nui-switch-bg: var(--surface-container-highest); --nui-switch-bg-hover: var(--surface-container-highest); --nui-switch-thumb-bg: var(--outline);
+  --nui-segmented-control-item-bg: var(--surface-container-highest); --nui-segmented-control-item-bg-hover: color-mix(in srgb, var(--surface-container-highest) 92%, var(--on-surface-variant)); --nui-segmented-control-item-fg: var(--on-surface-variant);
+  --nui-list-item-secondary-bg: var(--surface-container-low); --nui-list-item-bg-selected: var(--secondary-container); --nui-list-item-fg-selected: var(--on-secondary-container);
+}
 *, ::before, ::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body { background: inherit; color: var(--on-surface); font: 400 14px/20px system-ui, Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif; letter-spacing: .1px; word-break: keep-all; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
