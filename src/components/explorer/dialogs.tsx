@@ -3,10 +3,10 @@
 import {
   Add16Regular,
   ArrowRepeatAll20Regular,
+  Checkmark16Regular,
   Copy16Regular,
   DocumentCopy20Regular,
   Open16Regular,
-  Search16Regular,
   SkipForwardTab20Regular,
 } from "@fluentui/react-icons";
 import { useMemo, useState } from "react";
@@ -24,23 +24,25 @@ import type { Playlist, PlaylistItem, Privacy } from "@/lib/types";
 import { DAILY_QUOTA } from "@/lib/quota";
 import type { PlaylistInput } from "@/lib/backend/types";
 import { useAtom } from "jotai";
+import { Button, IconButton, List, ListItem, RadioGroup, SearchField, TextField } from "os-native-ui";
 import { settingsAtom } from "@/store/atoms";
 import { AppIcon, FolderIcon, Thumb } from "../icons";
+import { SwitchItem } from "../Native";
 import { Dialog } from "../shell/Dialog";
 
 function PrivacyPicker({ value, onChange }: { value: Privacy; onChange: (p: Privacy) => void }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      {(["private", "unlisted", "public"] as Privacy[]).map((p) => (
-        <label key={p} className="flex items-center gap-2 text-[13px]">
-          <input type="radio" name="privacy" checked={value === p} onChange={() => onChange(p)} />
-          <span>{privacyLabel(p)}</span>
-          <span className="text-[12px] text-fg3">
-            {p === "private" ? "나만 볼 수 있음" : p === "unlisted" ? "링크가 있는 사람만" : "누구나 검색하고 볼 수 있음"}
-          </span>
-        </label>
-      ))}
-    </div>
+    <RadioGroup
+      className="mt-4"
+      label="공개 범위"
+      options={(["private", "unlisted", "public"] as Privacy[]).map((p) => ({
+        value: p,
+        label: privacyLabel(p),
+        description: p === "private" ? "나만 볼 수 있음" : p === "unlisted" ? "링크가 있는 사람만" : "누구나 검색하고 볼 수 있음",
+      }))}
+      value={value}
+      onValueChange={onChange}
+    />
   );
 }
 
@@ -62,26 +64,23 @@ export function NewPlaylistDialog({
       onClose={() => close()}
       footer={
         <>
-          <button className="btn btn-accent" disabled={!ok} onClick={() => close({ title: title.trim(), description, privacy })}>
+          <Button variant="primary" disabled={!ok} onClick={() => close({ title: title.trim(), description, privacy })}>
             만들기
-          </button>
-          <button className="btn" onClick={() => close()}>
+          </Button>
+          <Button onClick={() => close()}>
             취소
-          </button>
+          </Button>
         </>
       }
     >
-      <label className="mb-1 block text-[12px] text-fg2">이름</label>
-      <input
-        className="input"
+      <TextField
+        label="이름"
         value={title}
         maxLength={150}
-        onChange={(e) => setTitle(e.target.value)}
+        onValueChange={setTitle}
         onKeyDown={(e) => e.key === "Enter" && ok && close({ title: title.trim(), description, privacy })}
       />
-      <label className="mb-1 mt-4 block text-[12px] text-fg2">설명 (선택)</label>
-      <textarea className="input" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-      <div className="mb-1.5 mt-4 text-[12px] text-fg2">공개 범위</div>
+      <TextField multiline className="mt-4" label="설명 (선택)" rows={2} value={description} onValueChange={setDescription} />
       <PrivacyPicker value={privacy} onChange={setPrivacy} />
     </Dialog>
   );
@@ -101,8 +100,9 @@ function CopyText({ text }: { text: string }) {
   return (
     <span className="inline-flex max-w-full items-center gap-1">
       <span className="truncate font-mono text-[12px]">{text}</span>
-      <button
-        className="icon-btn !h-6 !w-6 shrink-0"
+      <IconButton
+        size="small"
+        label="복사"
         title="복사"
         onClick={() => {
           navigator.clipboard?.writeText(text);
@@ -110,8 +110,8 @@ function CopyText({ text }: { text: string }) {
           setTimeout(() => setDone(false), 1200);
         }}
       >
-        {done ? <span className="text-[11px] text-success">✓</span> : <Copy16Regular />}
-      </button>
+        {done ? <Checkmark16Regular className="text-success" /> : <Copy16Regular />}
+      </IconButton>
     </span>
   );
 }
@@ -140,22 +140,22 @@ export function PlaylistPropertiesDialog({
       width={520}
       footer={
         <>
-          <button
-            className="btn btn-accent"
+          <Button
+            variant="primary"
             disabled={ro || !title.trim()}
             onClick={() => close(dirty ? { title: title.trim(), description, privacy } : undefined)}
           >
             확인
-          </button>
-          <button className="btn" onClick={() => close()}>
+          </Button>
+          <Button onClick={() => close()}>
             취소
-          </button>
+          </Button>
         </>
       }
     >
       <div className="flex items-center gap-4 border-b border-[var(--stroke)] pb-4">
         <FolderIcon size={56} thumb={playlist.thumbnail} special={playlist.special} readOnly={playlist.readOnly} />
-        <input className="input flex-1" value={title} disabled={ro} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
+        <TextField className="flex-1" label="이름" hideLabel value={title} disabled={ro} maxLength={150} onValueChange={setTitle} />
       </div>
       <dl className="grid grid-cols-[110px_1fr] gap-x-3 border-b border-[var(--stroke)] py-3 text-[13px]">
         <Row label="종류">{playlist.special === "likes" ? "좋아요 목록 (읽기 전용)" : ro ? "다른 채널의 플레이리스트 (읽기 전용)" : "플레이리스트"}</Row>
@@ -176,10 +176,15 @@ export function PlaylistPropertiesDialog({
         </Row>
       </dl>
       <div className="pt-3">
-        <div className="mb-1.5 text-[12px] text-fg2">설명</div>
-        <textarea className="input" rows={3} disabled={ro} value={description} onChange={(e) => setDescription(e.target.value)} />
-        <div className="mb-1.5 mt-4 text-[12px] text-fg2">공개 범위</div>
-        {ro ? <div>{privacyLabel(playlist.privacy)}</div> : <PrivacyPicker value={privacy} onChange={setPrivacy} />}
+        <TextField multiline label="설명" rows={3} disabled={ro} value={description} onValueChange={setDescription} />
+        {ro ? (
+          <>
+            <div className="mb-1.5 mt-4 text-[12px] text-fg2">공개 범위</div>
+            <div>{privacyLabel(playlist.privacy)}</div>
+          </>
+        ) : (
+          <PrivacyPicker value={privacy} onChange={setPrivacy} />
+        )}
       </div>
     </Dialog>
   );
@@ -200,9 +205,9 @@ export function VideoPropertiesDialog({
       onClose={close}
       width={520}
       footer={
-        <button className="btn btn-accent" onClick={close}>
+        <Button variant="primary" onClick={close}>
           확인
-        </button>
+        </Button>
       }
     >
       <div className="flex gap-4 border-b border-[var(--stroke)] pb-4">
@@ -260,20 +265,17 @@ export function PickPlaylistDialog({
       width={480}
       footer={
         <>
-          <button className="btn btn-accent" disabled={!sel} onClick={() => close(sel!)}>
+          <Button variant="primary" disabled={!sel} onClick={() => close(sel!)}>
             {okLabel}
-          </button>
-          <button className="btn" onClick={() => close()}>
+          </Button>
+          <Button onClick={() => close()}>
             취소
-          </button>
+          </Button>
         </>
       }
     >
       <div className="mb-2 text-[13px] text-fg2">항목을 넣을 플레이리스트를 선택하세요.</div>
-      <div className="relative mb-2">
-        <Search16Regular className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg3" />
-        <input className="input !pl-8" placeholder="플레이리스트 검색" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
+      <SearchField className="mb-2" label="플레이리스트 검색" clearLabel="검색 지우기" placeholder="플레이리스트 검색" value={q} onValueChange={setQ} />
       <div className="scroll h-[300px] rounded-[4px] border border-[var(--stroke)] bg-[var(--surface)] p-1">
         {filtered.map((p) => (
           <button
@@ -289,8 +291,11 @@ export function PickPlaylistDialog({
         ))}
         {filtered.length === 0 && <div className="p-6 text-center text-fg3">플레이리스트가 없습니다.</div>}
       </div>
-      <button
-        className="tool mt-2 text-accent"
+      <Button
+        variant="plain"
+        tone="accent"
+        className="mt-2"
+        icon={<Add16Regular />}
         onClick={async () => {
           const p = await onCreate();
           if (p) {
@@ -299,8 +304,8 @@ export function PickPlaylistDialog({
           }
         }}
       >
-        <Add16Regular /> 새 플레이리스트 만들기
-      </button>
+        새 플레이리스트 만들기
+      </Button>
     </Dialog>
   );
 }
@@ -315,23 +320,27 @@ export function AddUrlsDialog({ close, targetTitle }: { close: (v?: string[]) =>
       width={520}
       footer={
         <>
-          <button className="btn btn-accent" disabled={ids.length === 0} onClick={() => close(ids)}>
+          <Button variant="primary" disabled={ids.length === 0} onClick={() => close(ids)}>
             {ids.length ? `${ids.length}개 추가` : "추가"}
-          </button>
-          <button className="btn" onClick={() => close()}>
+          </Button>
+          <Button onClick={() => close()}>
             취소
-          </button>
+          </Button>
         </>
       }
     >
       <div className="mb-2 text-[13px] text-fg2">
         <b className="text-fg">{targetTitle}</b>에 추가할 YouTube 동영상 링크나 ID를 붙여넣으세요. 여러 개는 줄바꿈으로 구분합니다.
       </div>
-      <textarea
-        className="input min-h-[180px] font-mono text-[12px]"
+      <TextField
+        multiline
+        rows={9}
+        className="[&_textarea]:!font-mono [&_textarea]:!text-[12px]"
+        label="동영상 링크나 ID"
+        hideLabel
         placeholder={"https://www.youtube.com/watch?v=...\nhttps://youtu.be/...\nhttps://www.youtube.com/shorts/..."}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onValueChange={setText}
       />
       <div className="mt-2 text-[12px] text-fg3">
         {ids.length ? `동영상 ${ids.length}개를 찾았습니다.` : "인식된 동영상이 없습니다."} 팁: 동영상 링크를 탐색기 창으로 끌어다 놓아도 추가됩니다.
@@ -366,7 +375,7 @@ export function DuplicateDialog({
     </button>
   );
   return (
-    <Dialog title="중복된 동영상" onClose={() => close()} width={500} footer={<button className="btn" onClick={() => close()}>취소</button>}>
+    <Dialog title="중복된 동영상" onClose={() => close()} width={500} footer={<Button onClick={() => close()}>취소</Button>}>
       <div className="mb-3 text-[13px] text-fg2">
         <b className="text-fg">{targetTitle}</b>에 이미 같은 동영상이 <b className="text-fg">{dupCount}개</b> 있습니다. ({total}개 중)
         <ul className="mt-2 list-inside list-disc text-[12px] text-fg3">
@@ -425,9 +434,9 @@ export function ShortcutsDialog({ close }: { close: () => void }) {
       onClose={close}
       width={520}
       footer={
-        <button className="btn btn-accent" onClick={close}>
+        <Button variant="primary" onClick={close}>
           닫기
-        </button>
+        </Button>
       }
     >
       <dl className="grid grid-cols-[180px_1fr] gap-y-1.5 text-[13px]">
@@ -451,9 +460,9 @@ export function AboutDialog({ close }: { close: () => void }) {
       onClose={close}
       width={460}
       footer={
-        <button className="btn btn-accent" onClick={close}>
+        <Button variant="primary" onClick={close}>
           확인
-        </button>
+        </Button>
       }
     >
       <div className="flex items-center gap-3 border-b border-[var(--stroke)] pb-4">
@@ -484,77 +493,60 @@ export function SettingsDialog({
   onResetDemo: () => void;
 }) {
   const [settings, onChange] = useAtom(settingsAtom);
-  const Toggle = ({ label, desc, value, onToggle }: { label: string; desc?: string; value: boolean; onToggle: (v: boolean) => void }) => (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-[6px] border border-[var(--stroke-soft)] bg-[var(--card)] px-4 py-3">
-      <span>
-        <span className="block text-[13px]">{label}</span>
-        {desc && <span className="block text-[12px] text-fg3">{desc}</span>}
-      </span>
-      <span
-        className="relative h-5 w-10 shrink-0 rounded-full border transition-colors"
-        style={{
-          background: value ? "var(--accent)" : "transparent",
-          borderColor: value ? "var(--accent)" : "var(--text-2)",
-        }}
-      >
-        <input type="checkbox" className="sr-only" checked={value} onChange={(e) => onToggle(e.target.checked)} />
-        <span
-          className="absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full transition-all"
-          style={{ left: value ? 23 : 4, background: value ? "var(--on-accent)" : "var(--text-2)" }}
-        />
-      </span>
-    </label>
-  );
   return (
     <Dialog
       title="설정"
       onClose={close}
       width={520}
       footer={
-        <button className="btn btn-accent" onClick={close}>
+        <Button variant="primary" onClick={close}>
           닫기
-        </button>
+        </Button>
       }
     >
-      <div className="space-y-1.5">
-        <div className="rounded-[6px] border border-[var(--stroke-soft)] bg-[var(--card)] px-4 py-3">
-          <div className="mb-2 text-[13px]">테마</div>
-          <div className="flex gap-2">
-            {(["system", "light", "dark"] as const).map((t) => (
-              <button key={t} className={`btn !min-w-0 flex-1 ${settings.theme === t ? "btn-accent" : ""}`} onClick={() => onChange({ theme: t })}>
-                {t === "system" ? "시스템 설정" : t === "light" ? "밝게" : "어둡게"}
-              </button>
-            ))}
-          </div>
-        </div>
-        <Toggle label="항목 확인란" desc="항목 옆에 확인란을 표시해 여러 개를 쉽게 선택합니다." value={settings.checkboxes} onToggle={(v) => onChange({ checkboxes: v })} />
-        <Toggle label="삭제 확인 대화 상자 표시" desc="휴지통으로 보내기 전에 확인합니다." value={settings.confirmDelete} onToggle={(v) => onChange({ confirmDelete: v })} />
-        <label className="flex items-center justify-between gap-4 rounded-[6px] border border-[var(--stroke-soft)] bg-[var(--card)] px-4 py-3">
-          <span>
-            <span className="block text-[13px]">일일 API 할당량</span>
-            <span className="block text-[12px] text-fg3">Google Cloud 프로젝트의 할당량 (기본 {formatNumber(DAILY_QUOTA)})</span>
-          </span>
-          <input
-            type="number"
-            className="input !w-28 text-right"
-            min={1000}
-            step={1000}
-            value={settings.dailyQuota}
-            onChange={(e) => onChange({ dailyQuota: Math.max(1000, Number(e.target.value) || DAILY_QUOTA) })}
-          />
-        </label>
+      <List variant="secondary">
+        <ListItem
+          label="테마"
+          trailing={
+            <div className="flex gap-2" role="group" aria-label="테마">
+              {(["system", "light", "dark"] as const).map((t) => (
+                <Button key={t} variant={settings.theme === t ? "primary" : "secondary"} aria-current={settings.theme === t || undefined} onClick={() => onChange({ theme: t })}>
+                  {t === "system" ? "시스템 설정" : t === "light" ? "밝게" : "어둡게"}
+                </Button>
+              ))}
+            </div>
+          }
+        />
+        <SwitchItem label="항목 확인란" description="항목 옆에 확인란을 표시해 여러 개를 쉽게 선택합니다." value={settings.checkboxes} onChange={(v) => onChange({ checkboxes: v })} />
+        <SwitchItem label="삭제 확인 대화 상자 표시" description="휴지통으로 보내기 전에 확인합니다." value={settings.confirmDelete} onChange={(v) => onChange({ confirmDelete: v })} />
+        <ListItem
+          label="일일 API 할당량"
+          description={`Google Cloud 프로젝트의 할당량 (기본 ${formatNumber(DAILY_QUOTA)})`}
+          trailing={
+            <TextField
+              type="number"
+              className="w-28 [&_input]:text-right"
+              label="일일 API 할당량"
+              hideLabel
+              min={1000}
+              step={1000}
+              value={settings.dailyQuota}
+              onValueChange={(v) => onChange({ dailyQuota: Math.max(1000, Number(v) || DAILY_QUOTA) })}
+            />
+          }
+        />
         {mode === "demo" && (
-          <div className="flex items-center justify-between gap-4 rounded-[6px] border border-[var(--stroke-soft)] bg-[var(--card)] px-4 py-3">
-            <span>
-              <span className="block text-[13px]">데모 데이터 초기화</span>
-              <span className="block text-[12px] text-fg3">샘플 플레이리스트를 처음 상태로 되돌립니다.</span>
-            </span>
-            <button className="btn" onClick={onResetDemo}>
-              <ArrowRepeatAll20Regular /> 초기화
-            </button>
-          </div>
+          <ListItem
+            label="데모 데이터 초기화"
+            description="샘플 플레이리스트를 처음 상태로 되돌립니다."
+            trailing={
+              <Button icon={<ArrowRepeatAll20Regular />} onClick={onResetDemo}>
+                초기화
+              </Button>
+            }
+          />
         )}
-      </div>
+      </List>
     </Dialog>
   );
 }

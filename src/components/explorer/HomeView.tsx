@@ -15,6 +15,7 @@ import {
   Folder20Regular,
 } from "@fluentui/react-icons";
 import { useAtomValue } from "jotai";
+import { Progress } from "os-native-ui";
 import { useEffect, useState } from "react";
 import { useContextMenu } from "@/hooks/ui";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -86,12 +87,7 @@ function Stat({ icon, label, value, sub, bar }: { icon: React.ReactNode; label: 
         <span className="block text-[12px] text-fg2">{label}</span>
         <span className="block font-display text-[18px] font-semibold leading-6">{value}</span>
         {bar !== undefined && (
-          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--stroke-2)]">
-            <span
-              className="block h-full rounded-full"
-              style={{ width: `${Math.min(100, bar * 100)}%`, background: bar > 0.9 ? "var(--danger)" : "var(--accent)" }}
-            />
-          </span>
+          <Progress className="mt-2" aria-label={label} max={1} value={bar} tone={bar > 0.9 ? "danger" : "accent"} />
         )}
         {sub && <span className="mt-1 block text-[11.5px] text-fg3">{sub}</span>}
       </span>

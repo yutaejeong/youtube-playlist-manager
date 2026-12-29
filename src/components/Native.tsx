@@ -1,8 +1,8 @@
 "use client";
 
 import { useAtomValue } from "jotai";
-import { NativeUI, type Design } from "os-native-ui";
-import type { ReactNode } from "react";
+import { ListItem, NativeUI, Switch, type Design } from "os-native-ui";
+import { useId, type ReactNode } from "react";
 import { settingsAtom } from "@/store/atoms";
 
 /**
@@ -16,5 +16,22 @@ export function Native({ design, accent, accentDark, onAccent, children }: { des
     <NativeUI design={design} scheme={theme} accent={accent} accentDark={accentDark} onAccent={onAccent} onAccentDark={onAccent}>
       {children}
     </NativeUI>
+  );
+}
+
+/** 켜고 끄는 설정 한 줄. 스위치뿐 아니라 줄 어디를 눌러도 바뀐다 */
+export function SwitchItem({ label, value, onChange, ...rest }: { label: string; description?: string; leading?: ReactNode; value: boolean; onChange: (v: boolean) => void }) {
+  const id = useId();
+  return (
+    <ListItem
+      {...rest}
+      label={
+        <label htmlFor={id}>
+          {label}
+          <span style={{ position: "absolute", inset: 0 }} />
+        </label>
+      }
+      trailing={<Switch id={id} aria-label={label} checked={value} onCheckedChange={onChange} />}
+    />
   );
 }

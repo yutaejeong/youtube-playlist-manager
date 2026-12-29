@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, TextField } from "os-native-ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export function Dialog({
@@ -20,7 +21,7 @@ export function Dialog({
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    const first = el?.querySelector<HTMLElement>("[data-autofocus], input, textarea, .btn-accent");
+    const first = el?.querySelector<HTMLElement>("[data-autofocus], input, textarea, .nui-button[data-variant=primary]");
     first?.focus();
     if (first instanceof HTMLInputElement) first.select();
   }, []);
@@ -95,16 +96,16 @@ export function ConfirmDialog({
       onClose={() => close({ ok: false, checked })}
       footer={
         <>
-          <button
-            className="btn btn-accent"
-            style={danger ? { background: "var(--danger)" } : undefined}
+          <Button
+            variant="primary"
+            tone={danger ? "danger" : "accent"}
             onClick={() => close({ ok: true, checked })}
           >
             {okLabel}
-          </button>
-          <button className="btn" onClick={() => close({ ok: false, checked })}>
+          </Button>
+          <Button onClick={() => close({ ok: false, checked })}>
             {cancelLabel}
-          </button>
+          </Button>
         </>
       }
     >
@@ -143,44 +144,46 @@ export function PromptDialog({
   const submit = () => {
     if (!err) close(v);
   };
+  const field = {
+    ...(label ? { label } : { label: title, hideLabel: true as const }),
+    value: v,
+    placeholder,
+    error: v ? err : null,
+    onValueChange: setV,
+  };
   return (
     <Dialog
       title={title}
       onClose={() => close(undefined)}
       footer={
         <>
-          <button className="btn btn-accent" disabled={!!err} onClick={submit}>
+          <Button variant="primary" disabled={!!err} onClick={submit}>
             {okLabel}
-          </button>
-          <button className="btn" onClick={() => close(undefined)}>
+          </Button>
+          <Button onClick={() => close(undefined)}>
             취소
-          </button>
+          </Button>
         </>
       }
     >
-      {label && <div className="mb-2 text-[13px] text-fg2">{label}</div>}
       {multiline ? (
-        <textarea
-          className="input min-h-[140px] font-mono text-[12px]"
-          value={v}
-          placeholder={placeholder}
-          onChange={(e) => setV(e.target.value)}
+        <TextField
+          multiline
+          rows={7}
+          className="[&_textarea]:!font-mono [&_textarea]:!text-[12px]"
+          {...field}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit();
           }}
         />
       ) : (
-        <input
-          className="input"
-          value={v}
-          placeholder={placeholder}
-          onChange={(e) => setV(e.target.value)}
+        <TextField
+          {...field}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
           }}
         />
       )}
-      {err && v && <div className="mt-1.5 text-[12px] text-danger">{err}</div>}
     </Dialog>
   );
 }

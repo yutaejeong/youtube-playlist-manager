@@ -2,6 +2,7 @@
 
 import { ArrowUndo16Regular, Link16Regular, Open16Regular, Play16Filled, Info24Regular, Search16Regular } from "@fluentui/react-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "os-native-ui";
 import { useMemo, useState } from "react";
 import { qk } from "@/hooks/data";
 import {
@@ -91,15 +92,15 @@ function VideoDetails({ item, cmd }: { item: PlaylistItem; cmd: Commands }) {
         </div>
       )}
       <Actions>
-        <button className="btn !min-w-0 !px-3" disabled={item.unavailable} onClick={() => cmd.open({ kind: "video", key: `v:${item.id}`, item })}>
-          <Play16Filled /> 재생
-        </button>
-        <a className="btn !min-w-0 !px-3" href={videoUrl(item.videoId, item.playlistId)} target="_blank" rel="noreferrer">
-          <Open16Regular /> YouTube
-        </a>
-        <button className="btn !min-w-0 !px-3" onClick={() => cmd.share([{ kind: "video", key: `v:${item.id}`, item }])}>
-          <Link16Regular /> 링크
-        </button>
+        <Button icon={<Play16Filled />} disabled={item.unavailable} onClick={() => cmd.open({ kind: "video", key: `v:${item.id}`, item })}>
+          재생
+        </Button>
+        <Button icon={<Open16Regular />} href={videoUrl(item.videoId, item.playlistId)} target="_blank" rel="noreferrer">
+          YouTube
+        </Button>
+        <Button icon={<Link16Regular />} onClick={() => cmd.share([{ kind: "video", key: `v:${item.id}`, item }])}>
+          링크
+        </Button>
       </Actions>
       <div className="mt-4 border-t border-[var(--stroke)] pt-3">
         <div className="mb-1 text-[12px] font-semibold">속성</div>
@@ -114,9 +115,9 @@ function VideoDetails({ item, cmd }: { item: PlaylistItem; cmd: Commands }) {
         <div className="mb-1 flex items-center justify-between text-[12px] font-semibold">
           <span>포함된 플레이리스트</span>
           {containing.checked < total && (
-            <button className="tool !h-6 !px-1.5 text-[11.5px] font-normal text-accent" onClick={() => m.setIndexAll(true)}>
-              <Search16Regular /> 전체 확인
-            </button>
+            <Button size="small" variant="plain" tone="accent" icon={<Search16Regular />} onClick={() => m.setIndexAll(true)}>
+              전체 확인
+            </Button>
           )}
         </div>
         {containing.list.map((p) => (
@@ -162,19 +163,19 @@ function PlaylistDetails({ p, items, cmd }: { p: Playlist; items?: PlaylistItem[
       </div>
       <Actions>
         {m.current?.id !== p.id && (
-          <button className="btn !min-w-0 !px-3" onClick={() => m.navigate({ kind: "playlist", id: p.id })}>
+          <Button onClick={() => m.navigate({ kind: "playlist", id: p.id })}>
             열기
-          </button>
+          </Button>
         )}
-        <button
-          className="btn !min-w-0 !px-3"
+        <Button
+          icon={<Play16Filled />}
           onClick={async () => cmd.play((items ?? (await cmd.ops.ensureItems(p.id))).filter((i) => !i.unavailable), 0, p.title)}
         >
-          <Play16Filled /> 모두 재생
-        </button>
-        <a className="btn !min-w-0 !px-3" href={playlistUrl(p.id)} target="_blank" rel="noreferrer">
-          <Open16Regular /> YouTube
-        </a>
+          모두 재생
+        </Button>
+        <Button icon={<Open16Regular />} href={playlistUrl(p.id)} target="_blank" rel="noreferrer">
+          YouTube
+        </Button>
       </Actions>
       <div className="mt-4 border-t border-[var(--stroke)] pt-3">
         <div className="mb-1 text-[12px] font-semibold">속성</div>
@@ -190,14 +191,14 @@ function PlaylistDetails({ p, items, cmd }: { p: Playlist; items?: PlaylistItem[
           💡 정리할 항목이 있어요.
           <div className="mt-2 flex flex-wrap gap-1.5">
             {!!dupCount && m.current?.id === p.id && (
-              <button className="btn !h-7 !min-w-0 !px-2 text-[12px]" onClick={cmd.selectDuplicates}>
+              <Button size="small" onClick={cmd.selectDuplicates}>
                 중복 선택
-              </button>
+              </Button>
             )}
             {!!unavailable && m.current?.id === p.id && (
-              <button className="btn !h-7 !min-w-0 !px-2 text-[12px]" onClick={cmd.selectUnavailable}>
+              <Button size="small" onClick={cmd.selectUnavailable}>
                 사용 불가 선택
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -240,9 +241,9 @@ export function DetailsPane({ cmd }: { cmd: Commands }) {
           <Prop label="삭제한 날짜" value={formatDate(b.deletedAt)} />
         </div>
         <Actions>
-          <button className="btn btn-accent !min-w-0 !px-3" onClick={() => cmd.restoreSelected()}>
-            <ArrowUndo16Regular /> 복원
-          </button>
+          <Button variant="primary" icon={<ArrowUndo16Regular />} onClick={() => cmd.restoreSelected()}>
+            복원
+          </Button>
         </Actions>
       </>
     );
@@ -269,9 +270,9 @@ export function DetailsPane({ cmd }: { cmd: Commands }) {
         )}
         {vids.length > 0 && (
           <Actions>
-            <button className="btn !min-w-0 !px-3" onClick={() => cmd.play(vids, 0, "선택한 항목")}>
-              <Play16Filled /> 선택 항목 재생
-            </button>
+            <Button icon={<Play16Filled />} onClick={() => cmd.play(vids, 0, "선택한 항목")}>
+              선택 항목 재생
+            </Button>
           </Actions>
         )}
       </>

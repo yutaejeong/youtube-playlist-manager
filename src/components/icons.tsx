@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { Progress } from "os-native-ui";
+import { useId, useState, type CSSProperties } from "react";
 import { formatDuration } from "@/lib/format";
 import { EyeOff20Regular, LockClosed12Filled, Heart12Filled, VideoOff20Regular } from "@fluentui/react-icons";
 
@@ -216,9 +217,5 @@ export function Thumb({
 }
 
 export function Spinner({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" style={{ animation: "spin 1s linear infinite" }} aria-hidden>
-      <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="28 14" />
-    </svg>
-  );
+  return <Progress shape="circular" size="small" aria-label="불러오는 중" style={{ "--nui-progress-circle-small": `${size}px` } as CSSProperties} />;
 }

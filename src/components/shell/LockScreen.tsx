@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowRight20Regular, ShieldCheckmark16Regular } from "@fluentui/react-icons";
+import { Button } from "os-native-ui";
 import { useEffect, useState } from "react";
 import { GOOGLE_CLIENT_ID } from "@/lib/auth";
-import { AppIcon, Spinner } from "../icons";
+import { AppIcon } from "../icons";
 import { Wallpaper } from "./Wallpaper";
 
 function GoogleG() {
@@ -101,27 +102,30 @@ export function LockScreen({
 
           <div className="mt-8 flex w-[300px] flex-col gap-2.5">
             {onUnlock ? (
-              <button className="btn btn-accent !h-10 w-full" onClick={onUnlock} autoFocus>
+              <Button variant="primary" size="large" className="w-full" onClick={onUnlock} autoFocus>
                 잠금 해제 <ArrowRight20Regular />
-              </button>
+              </Button>
             ) : (
               <>
-                <button
-                  className="btn !h-10 w-full !border-white/20 !bg-white !text-[#1b1b1b] hover:!bg-white/90"
-                  disabled={busy || !GOOGLE_CLIENT_ID}
+                <Button
+                  size="large"
+                  className="w-full !border-white/20 !bg-white !text-[#1b1b1b] hover:!bg-white/90 disabled:opacity-45"
+                  icon={<GoogleG />}
+                  loading={busy}
+                  disabled={!GOOGLE_CLIENT_ID}
                   onClick={onGoogle}
                   autoFocus
                 >
-                  {busy ? <Spinner size={16} /> : <GoogleG />}
                   Google 계정으로 로그인
-                </button>
-                <button
-                  className="btn !h-10 w-full !border-white/20 !bg-white/15 !text-white hover:!bg-white/25"
+                </Button>
+                <Button
+                  size="large"
+                  className="w-full !border-white/20 !bg-white/15 !text-white hover:!bg-white/25 disabled:opacity-45"
                   disabled={busy}
                   onClick={onDemo}
                 >
                   로그인 없이 데모로 둘러보기
-                </button>
+                </Button>
               </>
             )}
             {error && (

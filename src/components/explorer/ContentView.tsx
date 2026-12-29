@@ -2,6 +2,7 @@
 
 import { ChevronDown12Regular, ChevronUp12Regular, ArrowClockwise16Regular } from "@fluentui/react-icons";
 import { useAtomValue, useSetAtom } from "jotai";
+import { Button } from "os-native-ui";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { friendlyError } from "@/lib/backend/types";
 import {
@@ -747,9 +748,9 @@ export function ContentView({ cmd }: { cmd: Commands }) {
       {error && !loading && (
         <div className="flex flex-col items-center gap-3 p-12 text-center text-fg2">
           <div>{friendlyError(error)}</div>
-          <button className="btn" onClick={m.refresh}>
-            <ArrowClockwise16Regular /> 다시 시도
-          </button>
+          <Button className="min-w-[96px]" icon={<ArrowClockwise16Regular />} onClick={m.refresh}>
+            다시 시도
+          </Button>
         </div>
       )}
 

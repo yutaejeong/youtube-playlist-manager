@@ -10,6 +10,7 @@ import {
   Info20Filled,
 } from "@fluentui/react-icons";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { Button, IconButton, Progress } from "os-native-ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import {
@@ -72,11 +73,10 @@ function MenuList({
         <>
           <div className="flex items-center gap-1 px-1 pb-1 pt-0.5">
             {quick.map((q, i) => (
-              <button
+              <IconButton
                 key={i}
-                className="icon-btn"
                 title={q.label}
-                aria-label={q.label}
+                label={q.label ?? ""}
                 disabled={q.disabled}
                 onClick={() => {
                   onDone();
@@ -84,7 +84,7 @@ function MenuList({
                 }}
               >
                 {q.icon}
-              </button>
+              </IconButton>
             ))}
           </div>
           <div className="mx-[-4px] mb-1 h-px bg-[var(--stroke)]" />
@@ -201,13 +201,13 @@ export function ToastHost() {
           <div className="mb-2 flex items-center gap-2 text-[12px] text-fg2">
             <AppIcon size={16} />
             <span className="flex-1">YouTube 탐색기</span>
-            <button
-              className="icon-btn !h-6 !w-6"
-              aria-label="알림 닫기"
+            <IconButton
+              size="small"
+              label="알림 닫기"
               onClick={() => setToasts((l) => l.filter((x) => x.id !== t.id))}
             >
               <Dismiss16Regular />
-            </button>
+            </IconButton>
           </div>
           <div className="flex gap-2.5 pr-2">
             <span className="mt-[1px] shrink-0">
@@ -227,15 +227,15 @@ export function ToastHost() {
                 </div>
               )}
               {t.action && (
-                <button
-                  className="btn mt-3 w-full"
+                <Button
+                  className="mt-3 w-full"
                   onClick={() => {
                     t.action!.run();
                     setToasts((l) => l.filter((x) => x.id !== t.id));
                   }}
                 >
                   {t.action.label}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -302,12 +302,7 @@ export function ProgressHost() {
               ) : null}
             </div>
             <div className="mt-1 font-display text-[22px] font-semibold">{pct}% 완료</div>
-            <div className="relative mt-3 h-[3px] overflow-hidden rounded-full bg-[var(--stroke-2)]">
-              <div
-                className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
-                style={{ width: `${Math.max(pct, 2)}%`, background: p.cancelled ? "var(--warning)" : "var(--accent)" }}
-              />
-            </div>
+            <Progress className="mt-3" aria-label="작업 진행률" value={pct} tone={p.cancelled ? "warning" : "accent"} />
             {expanded && (
               <dl className="mt-4 grid grid-cols-[110px_1fr] gap-y-1 text-[12.5px]">
                 <dt className="text-fg2">이름:</dt>
@@ -319,16 +314,16 @@ export function ProgressHost() {
               </dl>
             )}
             <div className="mt-4 flex items-center justify-between">
-              <button className="tool text-fg2" onClick={() => setExpanded((v) => !v)}>
+              <Button variant="plain" onClick={() => setExpanded((v) => !v)}>
                 {expanded ? "간단히" : "자세히"}
-              </button>
-              <button
-                className="btn"
+              </Button>
+              <Button
+                className="min-w-[96px]"
                 disabled={p.cancelled}
                 onClick={() => setP((x) => (x ? { ...x, cancelled: true, detail: "취소하는 중..." } : x))}
               >
                 취소
-              </button>
+              </Button>
             </div>
           </div>
         </div>
