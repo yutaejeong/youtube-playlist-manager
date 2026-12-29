@@ -1,8 +1,8 @@
 "use client";
 
-import { IconButton as Button, type IconButtonProps } from "os-native-ui";
-import { useRef, useState, type ReactNode } from "react";
-import { usePullRefresh } from "@/mobile/gestures";
+import { IconButton as Button, PullToRefresh, type IconButtonProps } from "os-native-ui";
+import { useState, type ReactNode } from "react";
+import { pullProps } from "@/mobile/refresh";
 import { Icon } from "./icons";
 import type { IconName } from "@/mobile/iconNames";
 
@@ -35,10 +35,8 @@ export function Screen({
   fab?: ReactNode;
   children: ReactNode;
 }) {
-  const scroll = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [past, setPast] = useState(false);
-  usePullRefresh(scroll, onRefresh);
   return (
     <div className="screen" data-scrolled={scrolled || undefined}>
       {bar ?? (
@@ -51,7 +49,6 @@ export function Screen({
         </header>
       )}
       <div
-        ref={scroll}
         className="scroll"
         data-scroll
         onScroll={(e) => {
@@ -61,12 +58,11 @@ export function Screen({
           setPast(y > 52);
         }}
       >
-        {large && <h1 className="large-title">{title}</h1>}
-        {children}
+        <PullToRefresh {...pullProps(onRefresh)}>
+          {large && <h1 className="large-title">{title}</h1>}
+          {children}
+        </PullToRefresh>
       </div>
-      <span className="ptr" aria-hidden>
-        <span className="spin" />
-      </span>
       {fab}
     </div>
   );

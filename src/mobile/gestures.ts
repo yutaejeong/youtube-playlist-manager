@@ -244,37 +244,3 @@ export function useReorder(onDrop: (from: number, to: number) => void) {
     },
   });
 }
-
-/** 당겨서 새로 고침. scroller의 부모에 --pull(px)과 data-refreshing을 둔다 */
-export function usePullRefresh(scroller: RefObject<HTMLElement>, onRefresh?: () => Promise<unknown>) {
-  const busy = useRef(false);
-  useDrag(scroller, {
-    axis: "y",
-    enabled: !!onRefresh,
-    begin: (e, d) => {
-      const el = scroller.current!;
-      if (busy.current || d.dy < 0 || scrollerOf(el).scrollTop > 0 || (e.target as HTMLElement).closest("[data-nolong]")) return false;
-      el.parentElement!.dataset.pulling = "";
-      return true;
-    },
-    move: ({ dy }) => scroller.current!.parentElement!.style.setProperty("--pull", `${Math.round(130 * (1 - Math.exp(-Math.max(0, dy) / 220)))}px`),
-    end: ({ dy }) => {
-      const p = scroller.current?.parentElement;
-      if (!p) return;
-      delete p.dataset.pulling;
-      if (dy < 120) {
-        p.style.setProperty("--pull", "0px");
-        return;
-      }
-      navigator.vibrate?.(8);
-      busy.current = true;
-      p.dataset.refreshing = "";
-      p.style.setProperty("--pull", "64px");
-      void Promise.all([onRefresh?.(), new Promise((r) => setTimeout(r, 700))]).finally(() => {
-        busy.current = false;
-        delete p.dataset.refreshing;
-        p.style.setProperty("--pull", "0px");
-      });
-    },
-  });
-}

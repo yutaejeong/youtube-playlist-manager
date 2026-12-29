@@ -73,12 +73,12 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 
 .scroll { position: absolute; inset: 0; overflow: hidden auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
 .scroll::-webkit-scrollbar, .sheet-body::-webkit-scrollbar, .queue::-webkit-scrollbar, .shelf::-webkit-scrollbar, .side-scroll::-webkit-scrollbar { display: none; }
-.content { min-height: calc(100% + 1px); padding: var(--top) calc(var(--sar) + var(--side-r)) var(--bottom) calc(var(--sal) + var(--side-l)); transform: translateY(var(--pull, 0px)); transition: transform .35s var(--ease); }
-[data-pulling] .content { transition: none; }
+.content { padding: var(--top) calc(var(--sar) + var(--side-r)) var(--bottom) calc(var(--sal) + var(--side-l)); isolation: isolate; }
+/* 내용이 짧아도 화면을 채우고, 한 픽셀은 늘 스크롤되어 끝에서 튕긴다 */
+.pull, .pull > .nui-pull-to-refresh__content { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pull { min-height: calc(100% + 1px); }
+.pull > .nui-pull-to-refresh__indicator { top: calc(var(--sat) + 52px); }
 [data-player] { --bottom: calc(var(--tab-b) + var(--tab-h) + 84px); }
-.ptr { position: absolute; left: 0; right: 0; top: calc(var(--sat) + 68px); display: grid; place-items: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
-[data-pulling] > .ptr, [data-refreshing] > .ptr { opacity: 1; }
-[data-pulling] > .ptr .nui-progress__fill { animation: none; }
 
 /* 스크롤된 내용은 시계 뒤까지 지나가며 위로 갈수록 흐려진다. 잘린 선이 보이지 않게 끝을 서서히 푼다 */
 .screen::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--sat) + 68px); pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--amb) 90%, transparent), color-mix(in srgb, var(--amb) 84%, transparent) 72%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); opacity: 0; transition: opacity .25s; }
@@ -445,7 +445,7 @@ html[data-kb] .player:not([data-open]), .app:has(.toolbar) .player:not([data-ope
 .sidebar h2 button { width: 44px; height: 32px; display: grid; place-items: center; color: var(--tint); }
 [data-layout=pad] .navbar { left: var(--side); }
 [data-layout=pad] .screen::before { left: var(--side); }
-[data-layout=pad] .ptr { left: var(--side); }
+[data-layout=pad] .pull > .nui-pull-to-refresh__indicator { left: calc(50% + var(--side) / 2); }
 [data-layout=pad] .player:not([data-open]) { left: calc(50% + var(--side) / 2 - 220px); right: calc(50% - var(--side) / 2 - 220px); top: calc(100% - 78px - var(--sab)); bottom: calc(20px + var(--sab)); }
 [data-layout=pad] .hero { display: flex; align-items: center; gap: 28px; text-align: left; padding-bottom: 20px; }
 [data-layout=pad] .hero .thumb { width: min(44%, 340px); margin: 0; }
