@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "os-native-ui";
 import { useRef } from "react";
 import { friendlyError } from "@/lib/backend/types";
 import { formatCompact, formatTotalDuration, privacyLabel } from "@/lib/format";
@@ -123,9 +124,9 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
           title="불러오지 못했습니다"
           text={p.error ? friendlyError(p.error) : "플레이리스트가 삭제되었거나 볼 수 있는 권한이 없습니다."}
           action={
-            <button className="btn tonal r" onClick={p.retry}>
+            <Button onClick={p.retry}>
               다시 시도
-            </button>
+            </Button>
           }
         />
       </Screen>
@@ -172,12 +173,12 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
             {pl.description && <p className="desc">{pl.description}</p>}
           </div>
           <div className="hero-actions">
-            <button className="btn filled big r" disabled={!p.items.length} onClick={() => p.playAt(0)}>
-              <Icon n="play" /> 재생
-            </button>
-            <button className="btn tonal big r" disabled={!p.items.length} onClick={() => void p.act.playPlaylist(pl, true)}>
-              <Icon n="shuffle" /> 셔플
-            </button>
+            <Button variant="primary" size="large" icon={<Icon n="play" />} disabled={!p.items.length} onClick={() => p.playAt(0)}>
+              재생
+            </Button>
+            <Button size="large" icon={<Icon n="shuffle" />} disabled={!p.items.length} onClick={() => void p.act.playPlaylist(pl, true)}>
+              셔플
+            </Button>
           </div>
         </section>
       )}
@@ -201,9 +202,9 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
           text="YouTube 링크를 붙여넣어 동영상을 추가해 보세요."
           action={
             pl && !p.readOnly ? (
-              <button className="btn tonal r" onClick={() => void p.act.addByUrl(pl)}>
+              <Button onClick={() => void p.act.addByUrl(pl)}>
                 URL로 추가
-              </button>
+              </Button>
             ) : undefined
           }
         />

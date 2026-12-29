@@ -1,7 +1,9 @@
 "use client";
 
 import { useAtom, useAtomValue } from "jotai";
+import { Button, List, ListItem, Progress, SearchField, SegmentedControl } from "os-native-ui";
 import { useEffect, useRef, useState } from "react";
+import { SwitchItem } from "@/components/Native";
 import { useInstall } from "@/hooks/install";
 import { GOOGLE_CLIENT_ID } from "@/lib/auth";
 import { friendlyError } from "@/lib/backend/types";
@@ -66,9 +68,7 @@ function QuotaCard() {
         <p>
           {formatNumber(q.used)} / {formatNumber(q.total)} 사용
         </p>
-        <span className="meter" role="progressbar" aria-valuenow={Math.round(q.ratio * 100)} aria-label="API 할당량 사용률">
-          <i style={{ width: `${Math.max(2, q.ratio * 100)}%` }} data-hot={q.ratio > 0.9 || undefined} />
-        </span>
+        <Progress className="meter" aria-label="API 할당량 사용률" max={1} value={q.ratio} tone={q.ratio > 0.9 ? "danger" : "accent"} />
       </div>
     </div>
   );
@@ -135,9 +135,9 @@ function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
       title="불러오지 못했습니다"
       text={friendlyError(error)}
       action={
-        <button className="btn tonal r" onClick={retry}>
+        <Button onClick={retry}>
           다시 시도
-        </button>
+        </Button>
       }
     />
   );
@@ -203,23 +203,19 @@ export function SearchScreen({ active }: { active: boolean }) {
       title="검색"
       bar={
         <header className="bar search-bar">
-          <label className="search">
-            <Icon n="search" />
-            <input
-              ref={input}
-              type="search"
-              enterKeyHint="search"
-              placeholder="동영상, 채널, 플레이리스트 검색"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            />
-            {q && <IconButton n="close" label="지우기" onClick={() => setQ("")} />}
-          </label>
+          <SearchField
+            ref={input}
+            label="검색"
+            clearLabel="지우기"
+            placeholder="동영상, 채널, 플레이리스트 검색"
+            value={q}
+            onValueChange={setQ}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          />
         </header>
       }
     >
-      {r.loading && <span className="linear" role="progressbar" aria-label="검색 중" />}
+      {r.loading && <Progress aria-label="검색 중" />}
       {!q.trim() && <Empty icon="search" title="모든 플레이리스트에서 찾기" text="제목이나 채널 이름을 입력하세요." />}
       {none && <Empty icon="search" title="결과가 없습니다" text={`'${q.trim()}'에 맞는 항목을 찾지 못했습니다.`} />}
       {r.playlists.length > 0 && <h2 className="section">플레이리스트</h2>}
@@ -264,9 +260,9 @@ export function RecycleScreen() {
       onBack={nav.pop}
       actions={
         bin.length > 0 && (
-          <button className="btn text r" onClick={() => void act.emptyBin(bin.length)}>
+          <Button variant="plain" tone="accent" onClick={() => void act.emptyBin(bin.length)}>
             비우기
-          </button>
+          </Button>
         )
       }
     >
@@ -287,18 +283,6 @@ export function RecycleScreen() {
   );
 }
 
-function Switch({ label, desc, value, onChange }: { label: string; desc: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="set r">
-      <span className="row-text">
-        <span>{label}</span>
-        <small>{desc}</small>
-      </span>
-      <input type="checkbox" role="switch" className="switch" checked={value} onChange={(e) => onChange(e.target.checked)} />
-    </label>
-  );
-}
-
 export function SettingsScreen({ onSignOut }: { onSignOut: () => void }) {
   const [settings, set] = useAtom(settingsAtom);
   const session = useAtomValue(sessionAtom);
@@ -306,55 +290,37 @@ export function SettingsScreen({ onSignOut }: { onSignOut: () => void }) {
   const install = useInstall();
   return (
     <Screen title="설정" large>
+      <List variant="secondary" className="group">
+        <ListItem
+          leading={<span className="avatar">{session?.user.avatar ? <Thumb src={session.user.avatar} /> : <Icon n="user" size={40} />}</span>}
+          label={session?.user.name}
+          description={session?.mode === "demo" ? "데모 모드" : "Google 계정으로 로그인됨"}
+        />
+        <ListItem leading={<Icon n="logout" />} label="로그아웃" onClick={onSignOut} />
+      </List>
+      <h2 className="section">테마</h2>
       <div className="group">
-        <div className="set">
-          <span className="avatar">{session?.user.avatar ? <Thumb src={session.user.avatar} /> : <Icon n="user" size={40} />}</span>
-          <span className="row-text">
-            <span>{session?.user.name}</span>
-            <small>{session?.mode === "demo" ? "데모 모드" : "Google 계정으로 로그인됨"}</small>
-          </span>
-        </div>
-        <button className="set r" onClick={onSignOut}>
-          <Icon n="logout" />
-          <span className="row-text">로그아웃</span>
-        </button>
-      </div>
-      <h2 className="section">화면</h2>
-      <div className="group">
-        <div className="set col">
-          <span>테마</span>
-          <div className="segments" role="radiogroup" aria-label="테마">
-            {(["system", "light", "dark"] as const).map((t) => (
-              <button key={t} role="radio" aria-checked={settings.theme === t} className="r" onClick={() => set({ theme: t })}>
-                {settings.theme === t && <Icon n="check" size={18} />}
-                {t === "system" ? "시스템" : t === "light" ? "밝게" : "어둡게"}
-              </button>
-            ))}
-          </div>
-        </div>
+        <SegmentedControl
+          label="테마"
+          options={(["system", "light", "dark"] as const).map((t) => ({
+            value: t,
+            label: t === "system" ? "시스템" : t === "light" ? "밝게" : "어둡게",
+            icon: settings.theme === t && <Icon n="check" size={18} />,
+          }))}
+          value={settings.theme}
+          onValueChange={(theme) => set({ theme })}
+        />
       </div>
       <h2 className="section">동작</h2>
-      <div className="group">
-        <Switch label="삭제하기 전에 확인" desc="동영상을 휴지통으로 옮기기 전에 묻습니다" value={settings.confirmDelete} onChange={(v) => set({ confirmDelete: v })} />
+      <List variant="secondary" className="group">
+        <SwitchItem label="삭제하기 전에 확인" description="동영상을 휴지통으로 옮기기 전에 묻습니다" value={settings.confirmDelete} onChange={(v) => set({ confirmDelete: v })} />
         {install.available && (
-          <button className="set r" onClick={() => void install.install()}>
-            <Icon n="install" />
-            <span className="row-text">
-              <span>앱 설치</span>
-              <small>홈 화면에 추가해 앱처럼 사용합니다</small>
-            </span>
-          </button>
+          <ListItem leading={<Icon n="install" />} label="앱 설치" description="홈 화면에 추가해 앱처럼 사용합니다" onClick={() => void install.install()} />
         )}
         {session?.mode === "demo" && (
-          <button className="set r" onClick={() => void act.resetDemo()}>
-            <Icon n="demo" />
-            <span className="row-text">
-              <span>데모 데이터 초기화</span>
-              <small>샘플 플레이리스트를 처음 상태로 되돌립니다</small>
-            </span>
-          </button>
+          <ListItem leading={<Icon n="demo" />} label="데모 데이터 초기화" description="샘플 플레이리스트를 처음 상태로 되돌립니다" onClick={() => void act.resetDemo()} />
         )}
-      </div>
+      </List>
       <h2 className="section">YouTube API</h2>
       <QuotaCard />
       <p className="foot">YouTube 탐색기 · YouTube 또는 Google과 관련 없는 개인 프로젝트입니다.</p>
@@ -377,13 +343,12 @@ export function SignInScreen({ busy, error, signIn }: { busy: boolean; error: st
             {error}
           </p>
         )}
-        <button className="btn filled big r" disabled={busy || !GOOGLE_CLIENT_ID} onClick={() => signIn("google")}>
-          {busy ? <span className="spin" /> : <GoogleG />}
+        <Button variant="primary" size="large" icon={<GoogleG />} loading={busy} disabled={!GOOGLE_CLIENT_ID} onClick={() => signIn("google")}>
           Google 계정으로 로그인
-        </button>
-        <button className="btn tonal big r" disabled={busy} onClick={() => signIn("demo")}>
+        </Button>
+        <Button size="large" disabled={busy} onClick={() => signIn("demo")}>
           로그인 없이 둘러보기
-        </button>
+        </Button>
         <small>YouTube 계정 관리 권한을 요청합니다. 로그인 정보는 이 기기에만 저장되고 서버로 보내지 않습니다.</small>
       </div>
     </div>

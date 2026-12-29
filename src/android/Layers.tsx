@@ -1,6 +1,7 @@
 "use client";
 
 import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { Button, RadioGroup, SearchField, TextField } from "os-native-ui";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PlaylistInput } from "@/lib/backend/types";
 import { extractVideoIds, formatDate, formatDuration, formatNumber, privacyLabel } from "@/lib/format";
@@ -42,12 +43,12 @@ function Confirm({ l, close }: P<"confirm">) {
       <h2>{l.title}</h2>
       {l.message && <p>{l.message}</p>}
       <div className="dialog-btns">
-        <button className="btn text r" onClick={() => close()}>
+        <Button variant="plain" tone="accent" onClick={() => close()}>
           취소
-        </button>
-        <button className="btn text r" data-danger={l.danger || undefined} onClick={() => close(true)}>
+        </Button>
+        <Button variant="plain" tone={l.danger ? "danger" : "accent"} onClick={() => close(true)}>
           {l.ok}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );
@@ -66,9 +67,9 @@ function Choose({ l, close }: P<"choose">) {
         ))}
       </div>
       <div className="dialog-btns">
-        <button className="btn text r" onClick={() => close()}>
+        <Button variant="plain" tone="accent" onClick={() => close()}>
           취소
-        </button>
+        </Button>
       </div>
     </Dialog>
   );
@@ -88,13 +89,11 @@ function FullDialog({ title, ok, okEnabled, onOk, close, children }: { title: st
       }}
     >
       <header className="bar">
-        <button type="button" className="icon-btn r" aria-label="닫기" onClick={close}>
-          <Icon n="close" />
-        </button>
+        <IconButton n="close" label="닫기" onClick={close} />
         <h1 className="bar-title">{title}</h1>
-        <button className="btn text r" disabled={!okEnabled}>
+        <Button variant="plain" tone="accent" type="submit" disabled={!okEnabled}>
           {ok}
-        </button>
+        </Button>
       </header>
       <div className="full-body">{children}</div>
     </form>
@@ -111,26 +110,14 @@ function Form({ l, close }: P<"form">) {
   const [v, set] = useState<PlaylistInput>(l.initial);
   return (
     <FullDialog title={l.title} ok={l.ok} okEnabled={!!v.title.trim()} onOk={() => close({ ...v, title: v.title.trim() })} close={() => close()}>
-      <label className="field">
-        <input placeholder=" " autoFocus maxLength={150} value={v.title} onChange={(e) => set({ ...v, title: e.target.value })} />
-        <span>이름</span>
-      </label>
-      <label className="field">
-        <textarea placeholder=" " rows={3} value={v.description} onChange={(e) => set({ ...v, description: e.target.value })} />
-        <span>설명 (선택)</span>
-      </label>
-      <fieldset>
-        <legend>공개 범위</legend>
-        {PRIVACY.map(([id, desc]) => (
-          <label key={id} className="radio r">
-            <input type="radio" name="privacy" checked={v.privacy === id} onChange={() => set({ ...v, privacy: id })} />
-            <span className="row-text">
-              {privacyLabel(id)}
-              <small>{desc}</small>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <TextField label="이름" autoFocus maxLength={150} value={v.title} onValueChange={(title) => set({ ...v, title })} />
+      <TextField multiline label="설명 (선택)" rows={3} value={v.description} onValueChange={(description) => set({ ...v, description })} />
+      <RadioGroup
+        label="공개 범위"
+        options={PRIVACY.map(([id, description]) => ({ value: id, label: privacyLabel(id), description }))}
+        value={v.privacy}
+        onValueChange={(privacy) => set({ ...v, privacy })}
+      />
     </FullDialog>
   );
 }
@@ -141,10 +128,7 @@ function Urls({ l, close }: P<"urls">) {
   return (
     <FullDialog title="URL로 추가" ok={ids.length ? `${ids.length}개 추가` : "추가"} okEnabled={!!ids.length} onOk={() => close(ids)} close={() => close()}>
       <p className="hint">&lsquo;{l.target}&rsquo;에 넣을 YouTube 링크를 붙여넣으세요. 여러 개는 줄바꿈으로 나눕니다.</p>
-      <label className="field">
-        <textarea placeholder=" " autoFocus rows={7} inputMode="url" autoCapitalize="off" value={text} onChange={(e) => setText(e.target.value)} />
-        <span>YouTube 링크</span>
-      </label>
+      <TextField multiline label="YouTube 링크" autoFocus rows={7} inputMode="url" autoCapitalize="off" value={text} onValueChange={setText} />
       <p className="hint">{ids.length ? `동영상 ${ids.length}개를 찾았습니다.` : "youtube.com, youtu.be, 쇼츠 링크를 지원합니다."}</p>
     </FullDialog>
   );
@@ -159,10 +143,7 @@ function Pick({ l, close }: P<"pick">) {
     <Sheet close={() => close()} label={l.title}>
       <h2>{l.title}</h2>
       {playlists.length > 8 && (
-        <label className="search">
-          <Icon n="search" />
-          <input type="search" placeholder="플레이리스트 검색" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
+        <SearchField label="플레이리스트 검색" clearLabel="지우기" placeholder="플레이리스트 검색" value={q} onValueChange={setQ} />
       )}
       <div className="sheet-scroll">
         <button

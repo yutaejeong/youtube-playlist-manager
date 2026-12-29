@@ -1,15 +1,16 @@
 "use client";
 
+import { IconButton as Button, type IconButtonProps } from "os-native-ui";
 import { useRef, useState, type ReactNode } from "react";
 import { usePullRefresh } from "@/mobile/gestures";
 import { Icon } from "./icons";
 import type { IconName } from "@/mobile/iconNames";
 
-export function IconButton({ n, label, onClick, disabled }: { n: IconName; label: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; disabled?: boolean }) {
+export function IconButton({ n, ...rest }: { n: IconName } & Omit<IconButtonProps, "children">) {
   return (
-    <button className="icon-btn r" aria-label={label} onClick={onClick} disabled={disabled}>
+    <Button {...rest}>
       <Icon n={n} />
-    </button>
+    </Button>
   );
 }
 
