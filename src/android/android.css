@@ -27,8 +27,6 @@
 }
 /* 40 단추가 앱 바와 목록에서 48의 자리를 차지하게 한다 */
 .nui-icon-button { margin: 4px; }
-/* 0.1.0은 떠오르는 라벨의 테두리에 radius 토큰을 쓰지 않는다 */
-.full .nui-text-field .nui-text-field__outline { border-radius: 12px; }
 .full .nui-text-field__control textarea { resize: none; }
 .signin .nui-button__icon > svg[viewBox="4 4 40 40"] { padding: 2px; border-radius: 50%; background: #fff; }
 /* os-native-ui: 패키지의 accent는 강조색만 바꾸므로, 시드 색으로 물든 면과 보조 색은 여기서 맞춘다 */
