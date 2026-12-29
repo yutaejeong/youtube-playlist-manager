@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "os-native-ui";
 import { useRef, useState } from "react";
 import { friendlyError } from "@/lib/backend/types";
 import { formatTotalDuration, privacyLabel } from "@/lib/format";
@@ -146,9 +147,9 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
           title="불러올 수 없음"
           text={p.error ? friendlyError(p.error) : "플레이리스트가 삭제되었거나 볼 수 있는 권한이 없습니다."}
           action={
-            <button className="btn gray" onClick={p.retry}>
+            <Button onClick={p.retry}>
               다시 시도
-            </button>
+            </Button>
           }
         />
       </Screen>
@@ -205,12 +206,12 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
             </p>
             {pl.description && <p>{pl.description}</p>}
             <div className="hero-actions">
-              <button className="btn soft big" disabled={!p.items.length} onClick={() => p.playAt(0)}>
-                <Icon n="play" size={18} /> 재생
-              </button>
-              <button className="btn soft big" disabled={!p.items.length} onClick={() => void p.act.playPlaylist(pl, true)}>
-                <Icon n="shuffle" size={18} /> 셔플
-              </button>
+              <Button tone="accent" size="large" icon={<Icon n="play" size={18} />} disabled={!p.items.length} onClick={() => p.playAt(0)}>
+                재생
+              </Button>
+              <Button tone="accent" size="large" icon={<Icon n="shuffle" size={18} />} disabled={!p.items.length} onClick={() => void p.act.playPlaylist(pl, true)}>
+                셔플
+              </Button>
             </div>
           </div>
         </section>
@@ -240,9 +241,9 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
           text="YouTube 링크를 붙여넣어 동영상을 추가하세요."
           action={
             pl && !p.readOnly ? (
-              <button className="btn gray" onClick={() => void p.act.addByUrl(pl)}>
+              <Button onClick={() => void p.act.addByUrl(pl)}>
                 URL로 추가
-              </button>
+              </Button>
             ) : undefined
           }
         />

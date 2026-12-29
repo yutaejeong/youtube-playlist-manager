@@ -1,6 +1,7 @@
 "use client";
 
 import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { Button, RadioGroup, SearchField } from "os-native-ui";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { PlaylistInput } from "@/lib/backend/types";
 import { extractVideoIds, formatDate, formatDuration, formatNumber, privacyLabel } from "@/lib/format";
@@ -71,12 +72,12 @@ function Alert({ l, close }: P<"confirm">) {
       <h2>{l.title}</h2>
       {l.message && <p>{l.message}</p>}
       <div>
-        <button className="btn gray" onClick={() => close()}>
+        <Button onClick={() => close()}>
           취소
-        </button>
-        <button className={`btn ${l.danger ? "red" : "tint"}`} onClick={() => close(true)}>
+        </Button>
+        <Button variant="primary" tone={l.danger ? "danger" : "accent"} onClick={() => close(true)}>
           {l.ok}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -89,13 +90,13 @@ function ActionSheet({ l, close }: P<"choose">) {
       {l.message && <p>{l.message}</p>}
       <div>
         {l.options.map((o) => (
-          <button key={o.value} className="btn gray" onClick={() => close(o.value)}>
+          <Button key={o.value} onClick={() => close(o.value)}>
             {o.label}
-          </button>
+          </Button>
         ))}
-        <button className="btn plain" onClick={() => close()}>
+        <Button variant="plain" onClick={() => close()}>
           취소
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -120,18 +121,13 @@ function Form({ l, close }: P<"form">) {
           <textarea placeholder="설명 (선택)" aria-label="설명" rows={3} value={v.description} onChange={(e) => set({ ...v, description: e.target.value })} />
         </label>
       </div>
-      <h3 className="group-title">공개 범위</h3>
-      <div className="group" role="radiogroup" aria-label="공개 범위">
-        {PRIVACY.map(([id, desc]) => (
-          <button type="button" key={id} className="cell" role="radio" aria-checked={v.privacy === id} onClick={() => set({ ...v, privacy: id })}>
-            <span className="row-text">
-              {privacyLabel(id)}
-              <small>{desc}</small>
-            </span>
-            {v.privacy === id && <Icon n="check" size={20} className="tinted-text" />}
-          </button>
-        ))}
-      </div>
+      <RadioGroup
+        className="radios"
+        label="공개 범위"
+        options={PRIVACY.map(([id, description]) => ({ value: id, label: privacyLabel(id), description }))}
+        value={v.privacy}
+        onValueChange={(privacy) => set({ ...v, privacy })}
+      />
     </Sheet>
   );
 }
@@ -158,10 +154,7 @@ function Pick({ l, close }: P<"pick">) {
   const list = playlists.filter((p) => p.id !== l.excludeId && !p.readOnly && (!q.trim() || hit(q.trim(), p.title)));
   return (
     <Sheet title={l.title} tall close={() => close()}>
-      <label className="searchfield">
-        <Icon n="search" size={18} />
-        <input type="search" placeholder="검색" aria-label="플레이리스트 검색" value={q} onChange={(e) => setQ(e.target.value)} />
-      </label>
+      <SearchField label="플레이리스트 검색" clearLabel="지우기" placeholder="검색" value={q} onValueChange={setQ} />
       <div className="list">
         <button
           type="button"

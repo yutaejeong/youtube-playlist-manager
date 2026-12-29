@@ -1,6 +1,7 @@
 "use client";
 
 import { useAtomValue, useSetAtom } from "jotai";
+import { Progress } from "os-native-ui";
 import { useRef, useState, type ReactNode } from "react";
 import { usePullRefresh } from "@/mobile/gestures";
 import type { IconName } from "@/mobile/iconNames";
@@ -33,15 +34,7 @@ function BarGroup({ items, className = "" }: { items: BarItem[]; className?: str
   );
 }
 
-export function Spinner() {
-  return (
-    <span className="spinner" role="status" aria-label="불러오는 중">
-      {Array.from({ length: 8 }, (_, i) => (
-        <i key={i} />
-      ))}
-    </span>
-  );
-}
+export const Spinner = () => <Progress shape="circular" size="small" aria-label="불러오는 중" />;
 
 /** 떠 있는 유리 버튼 + 큰 제목. 제목이 스크롤되어 사라지면 가운데에 작은 제목이 나타난다 */
 export function Screen({
