@@ -143,30 +143,3 @@ export function useDrag(
     };
   }, [ref, enabled]);
 }
-
-/** 아래로 끌어 닫는 시트. 안쪽 목록은 맨 위까지 올라와 있을 때만 시트를 끈다 */
-export function useSheetDrag(ref: RefObject<HTMLElement>, onClose: () => void) {
-  useDrag(ref, {
-    axis: "y",
-    begin: (e, d) => {
-      if (d.dy < 0) return false;
-      for (let n = e.target as HTMLElement | null; n && n !== ref.current; n = n.parentElement) {
-        if (n.scrollTop > 0 || n.tagName === "TEXTAREA" || n.dataset.nodrag !== undefined) return false;
-      }
-      ref.current!.style.transition = "none";
-      return true;
-    },
-    move: ({ dy }) => {
-      ref.current!.style.transform = `translateY(${Math.max(0, dy)}px)`;
-    },
-    end: ({ dy, vy }) => {
-      const el = ref.current!;
-      el.style.transition = "";
-      if (dy > el.offsetHeight * 0.35 || (vy > 0.5 && dy > 24)) {
-        el.style.setProperty("--from", `${dy}px`);
-        el.style.transform = "";
-        onClose();
-      } else el.style.transform = "";
-    },
-  });
-}

@@ -17,7 +17,8 @@ import { playerAtom } from "@/store/atoms";
 import { syncEdges } from "./ambient";
 import { beginMove, endMove, useFlow } from "./flow";
 import { Icon } from "./icons";
-import { Layers, Toasts } from "./Layers";
+import { Toasts } from "@/mobile/overlays";
+import { kindIcon, Layers } from "./Layers";
 import { Player } from "./Player";
 import { PlaylistScreen } from "./PlaylistScreen";
 import { HomeScreen, LibraryScreen, RecycleScreen, SearchScreen, SettingsScreen, SignInScreen } from "./screens";
@@ -269,7 +270,7 @@ export function IosApp({ onReady }: { onReady: () => void }) {
       <i className="edge bottom" />
       <span ref={probe} className="probe" />
       {s.booting ? null : s.session ? <Shell onSignOut={signOut} /> : <SignInScreen busy={s.busy} error={s.error} signIn={s.signIn} />}
-      <Toasts />
+      <Toasts icon={kindIcon} />
       <Layers />
     </div>
   );

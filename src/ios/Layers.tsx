@@ -1,104 +1,48 @@
 "use client";
 
-import { useAtomValue, useSetAtom, useStore } from "jotai";
-import { Button, RadioGroup, SearchField } from "os-native-ui";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useAtomValue } from "jotai";
+import { Dialog, List, ListItem, RadioGroup, SearchField, Sheet } from "os-native-ui";
+import { useMemo, useState } from "react";
 import type { PlaylistInput } from "@/lib/backend/types";
 import { extractVideoIds, formatDate, formatDuration, formatNumber, privacyLabel } from "@/lib/format";
 import type { Privacy } from "@/lib/types";
 import { useActions } from "@/mobile/actions";
 import { hit, useLibrary } from "@/mobile/data";
-import { useSheetDrag } from "@/mobile/gestures";
-import { closeLayer, layersAtom, type Layer, type LayerOf } from "@/mobile/layers";
+import { layersAtom, type Layer, type LayerOf } from "@/mobile/layers";
+import { focusFirst, LayerMenu, useLayer } from "@/mobile/overlays";
 import { Thumb } from "@/mobile/Thumb";
-import { progressAtom, toastsAtom } from "@/store/atoms";
 import { Icon } from "./icons";
-import { Spinner } from "./Screen";
 
-type P<T extends Layer["type"]> = { l: LayerOf<T>; close: (v?: unknown) => void };
+type P<T extends Layer["type"]> = { l: LayerOf<T> };
 
-function Sheet({
-  title,
-  close,
-  onOk,
-  okEnabled = true,
-  tall,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  onOk?: () => void;
-  okEnabled?: boolean;
-  tall?: boolean;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLFormElement>(null);
-  useSheetDrag(ref, close);
+function Confirm({ l }: P<"confirm">) {
+  const { close, modal } = useLayer(l);
   return (
-    <form
-      ref={ref}
-      className="sheet"
-      data-tall={tall || undefined}
-      role="dialog"
-      aria-modal
-      aria-label={title}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (okEnabled) onOk?.();
-      }}
+    <Dialog
+      {...modal}
+      alert
+      title={l.title}
+      actions={[
+        { role: "cancel", label: "취소" },
+        { role: "confirm", label: l.ok, tone: l.danger ? "danger" : "accent", onSelect: () => close(true) },
+      ]}
     >
-      <span className="grip" />
-      <header>
-        <button type="button" className="glass round" aria-label="닫기" onClick={close}>
-          <Icon n="close" size={18} />
-        </button>
-        <h2>{title}</h2>
-        {onOk ? (
-          <button className="glass round tinted" aria-label="완료" disabled={!okEnabled}>
-            <Icon n="check" size={20} />
-          </button>
-        ) : (
-          <span className="round" />
-        )}
-      </header>
-      <div className="sheet-body">{children}</div>
-    </form>
+      {l.message && <span className="pre">{l.message}</span>}
+    </Dialog>
   );
 }
 
-function Alert({ l, close }: P<"confirm">) {
+function Choose({ l }: P<"choose">) {
+  const { close, modal } = useLayer(l);
   return (
-    <div className="glass alert" role="alertdialog" aria-modal aria-label={l.title}>
-      <h2>{l.title}</h2>
-      {l.message && <p>{l.message}</p>}
-      <div>
-        <Button onClick={() => close()}>
-          취소
-        </Button>
-        <Button variant="primary" tone={l.danger ? "danger" : "accent"} onClick={() => close(true)}>
-          {l.ok}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function ActionSheet({ l, close }: P<"choose">) {
-  return (
-    <div className="glass alert stack-btns" role="alertdialog" aria-modal aria-label={l.title}>
-      <h2>{l.title}</h2>
-      {l.message && <p>{l.message}</p>}
-      <div>
-        {l.options.map((o) => (
-          <Button key={o.value} onClick={() => close(o.value)}>
-            {o.label}
-          </Button>
-        ))}
-        <Button variant="plain" onClick={() => close()}>
-          취소
-        </Button>
-      </div>
-    </div>
+    <Dialog
+      {...modal}
+      dismissOnScrim
+      title={l.title}
+      actions={[...l.options.map((o) => ({ role: "other" as const, label: o.label, onSelect: () => close(o.value) })), { role: "cancel" as const, label: "취소" }]}
+    >
+      {l.message}
+    </Dialog>
   );
 }
 
@@ -108,14 +52,15 @@ const PRIVACY: [Privacy, string][] = [
   ["public", "누구나 볼 수 있음"],
 ];
 
-function Form({ l, close }: P<"form">) {
+function Form({ l }: P<"form">) {
+  const { close, modal } = useLayer(l);
   const [v, set] = useState<PlaylistInput>(l.initial);
   const ok = !!v.title.trim();
   return (
-    <Sheet title={l.title} tall close={() => close()} okEnabled={ok} onOk={() => close({ ...v, title: v.title.trim() })}>
+    <Sheet {...modal} size="large" title={l.title} closeLabel="닫기" confirm={{ label: l.ok, disabled: !ok }} onSubmit={() => ok && close({ ...v, title: v.title.trim() })}>
       <div className="group">
         <label className="cell">
-          <input autoFocus placeholder="이름" aria-label="이름" maxLength={150} value={v.title} onChange={(e) => set({ ...v, title: e.target.value })} />
+          <input ref={focusFirst} placeholder="이름" aria-label="이름" maxLength={150} value={v.title} onChange={(e) => set({ ...v, title: e.target.value })} />
         </label>
         <label className="cell">
           <textarea placeholder="설명 (선택)" aria-label="설명" rows={3} value={v.description} onChange={(e) => set({ ...v, description: e.target.value })} />
@@ -132,14 +77,15 @@ function Form({ l, close }: P<"form">) {
   );
 }
 
-function Urls({ l, close }: P<"urls">) {
+function Urls({ l }: P<"urls">) {
+  const { close, modal } = useLayer(l);
   const [text, setText] = useState("");
   const ids = useMemo(() => extractVideoIds(text), [text]);
   return (
-    <Sheet title="URL로 추가" tall close={() => close()} okEnabled={!!ids.length} onOk={() => close(ids)}>
+    <Sheet {...modal} size="large" title="URL로 추가" closeLabel="닫기" confirm={{ label: "추가", disabled: !ids.length }} onSubmit={() => ids.length && close(ids)}>
       <div className="group">
         <label className="cell">
-          <textarea autoFocus placeholder="YouTube 링크를 붙여넣으세요" aria-label="YouTube 링크" rows={7} inputMode="url" autoCapitalize="off" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea ref={focusFirst} placeholder="YouTube 링크를 붙여넣으세요" aria-label="YouTube 링크" rows={7} inputMode="url" autoCapitalize="off" value={text} onChange={(e) => setText(e.target.value)} />
         </label>
       </div>
       <p className="note">{ids.length ? `'${l.target}'에 동영상 ${ids.length}개를 추가합니다.` : "링크가 여러 개면 줄을 바꿔 입력하세요. 쇼츠 링크도 됩니다."}</p>
@@ -147,43 +93,43 @@ function Urls({ l, close }: P<"urls">) {
   );
 }
 
-function Pick({ l, close }: P<"pick">) {
+function Pick({ l }: P<"pick">) {
+  const { close, modal } = useLayer(l);
   const { playlists } = useLibrary();
   const act = useActions();
   const [q, setQ] = useState("");
   const list = playlists.filter((p) => p.id !== l.excludeId && !p.readOnly && (!q.trim() || hit(q.trim(), p.title)));
   return (
-    <Sheet title={l.title} tall close={() => close()}>
-      <SearchField label="플레이리스트 검색" clearLabel="지우기" placeholder="검색" value={q} onValueChange={setQ} />
-      <div className="list">
-        <button
-          type="button"
-          className="row"
+    <Sheet
+      {...modal}
+      size="large"
+      title={l.title}
+      closeLabel="닫기"
+      header={<SearchField label="플레이리스트 검색" clearLabel="지우기" placeholder="검색" value={q} onValueChange={setQ} />}
+    >
+      <List className="picks">
+        <ListItem
+          leading={
+            <span className="thumb new">
+              <Icon n="add" />
+            </span>
+          }
+          label={<span className="tinted-text">새 플레이리스트</span>}
           onClick={async () => {
             const p = await act.newPlaylist();
             if (p) close(p.id);
           }}
-        >
-          <span className="thumb new">
-            <Icon n="add" />
-          </span>
-          <span className="row-text tinted-text">새 플레이리스트</span>
-        </button>
+        />
         {list.map((p) => (
-          <button type="button" key={p.id} className="row" onClick={() => close(p.id)}>
-            <Thumb src={p.thumbnail} />
-            <span className="row-text">
-              <span className="row-title">{p.title}</span>
-              <span className="row-sub">동영상 {p.itemCount}개</span>
-            </span>
-          </button>
+          <ListItem key={p.id} leading={<Thumb src={p.thumbnail} />} label={p.title} description={`동영상 ${p.itemCount}개`} onClick={() => close(p.id)} />
         ))}
-      </div>
+      </List>
     </Sheet>
   );
 }
 
-function Video({ l, close }: P<"video">) {
+function Video({ l }: P<"video">) {
+  const { modal } = useLayer(l);
   const it = l.item;
   const rows: [string, string][] = [
     ["채널", it.channelTitle],
@@ -195,7 +141,7 @@ function Video({ l, close }: P<"video">) {
     ["위치", l.playlistTitle ? `${l.playlistTitle} · ${it.position + 1}번째` : ""],
   ];
   return (
-    <Sheet title="정보" close={() => close()}>
+    <Sheet {...modal} size="small" title="정보" closeLabel="닫기">
       <Thumb src={it.thumbnail} off={it.unavailable} className="wide" />
       <h3 className="video-title">{it.title}</h3>
       <div className="group">
@@ -212,9 +158,10 @@ function Video({ l, close }: P<"video">) {
   );
 }
 
-function Install({ close }: { close: () => void }) {
+function Install({ l }: P<"install">) {
+  const { modal } = useLayer(l);
   return (
-    <Sheet title="홈 화면에 추가" close={close}>
+    <Sheet {...modal} size="small" title="홈 화면에 추가" closeLabel="닫기">
       <p className="note">홈 화면에 추가하면 주소 표시줄 없이 전체 화면 앱으로 열립니다.</p>
       <div className="group">
         <div className="cell">
@@ -240,46 +187,33 @@ function Install({ close }: { close: () => void }) {
   );
 }
 
-/** 누른 자리에서 물방울처럼 펼쳐지는 메뉴. 길게 눌러 열면 그 항목이 떠오른다 */
-function Menu({ l, close }: P<"menu">) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ menu: React.CSSProperties; lift?: React.CSSProperties }>({ menu: { visibility: "hidden" } });
-  useLayoutEffect(() => {
-    const el = ref.current!;
+const LIFT = 76;
+/** 메뉴의 항목 높이와 여백으로 어림한 높이. 떠오른 항목과 메뉴가 함께 들어갈 자리를 잡는 데 쓴다 */
+const menuHeight = (l: LayerOf<"menu">) => l.items.length * 44 + l.items.filter((m, i) => m.section && i > 0).length * 13 + 24;
+
+/** 길게 눌러 연 메뉴. 뒤가 흐려지고 누른 항목이 떠오르며, 메뉴는 그 아래에 붙는다 */
+function Preview({ l }: P<"menu">) {
+  const [place] = useState(() => {
     const W = window.innerWidth;
     const H = window.innerHeight;
-    const cs = getComputedStyle(el.parentElement!);
-    const minY = parseFloat(cs.paddingTop) + 12;
-    const maxY = H - parseFloat(cs.paddingBottom) - 16;
-    const w = el.offsetWidth;
-    const h = Math.min(el.offsetHeight, maxY - minY);
+    const cs = getComputedStyle(document.documentElement);
+    const inset = (name: string) => parseFloat(cs.getPropertyValue(name)) || 0;
+    const top = inset("--sat-px") + 12;
+    const bottom = H - inset("--sab-px") - 16;
     const a = l.anchor ?? new DOMRect(W / 2, H / 2, 0, 0);
-    if (l.preview) {
-      const ph = 76;
-      const pw = Math.min(W - 32, 400);
-      const px = Math.max(16, Math.min(W - pw - 16, a.left));
-      const py = Math.max(minY, Math.min(maxY - h - 12 - ph, a.top));
-      const short = maxY - minY < h + ph + 12;
-      setPos({
-        lift: short ? { display: "none" } : { left: px, top: py, width: pw, height: ph },
-        menu: { left: px, top: short ? minY : py + ph + 12, transformOrigin: "20% 0" },
-      });
-      return;
-    }
-    const left = Math.max(12, Math.min(W - w - 12, a.right > W / 2 ? a.right - w : a.left));
-    const down = a.bottom + 8 + h <= maxY || a.top - h - 8 < minY;
-    setPos({
-      menu: {
-        left,
-        top: Math.max(minY, Math.min(maxY - h, down ? a.bottom + 8 : a.top - h - 8)),
-        transformOrigin: `${a.left + a.width / 2 - left}px ${down ? "0" : "100%"}`,
-      },
-    });
-  }, [l.anchor, l.preview]);
+    const width = Math.min(W - 32, 400);
+    const need = LIFT + 12 + menuHeight(l);
+    const left = Math.max(16, Math.min(W - width - 16, a.left));
+    // 가로로 든 iPhone처럼 낮은 화면에서는 메뉴만 보인다
+    if (bottom - top < need) return { lift: null, anchor: new DOMRect(left, top, 0, 0) };
+    const y = Math.max(top, Math.min(bottom - need, a.top));
+    return { lift: { left, top: y, width, height: LIFT }, anchor: new DOMRect(left, y, 0, LIFT + 4) };
+  });
   return (
-    <>
-      {l.preview && (
-        <div className="lift" style={pos.lift}>
+    // 길게 누른 손가락을 뗄 때 오는 mousedown이 메뉴의 초점을 빼앗지 않게 한다
+    <div className="preview" data-closing={l.closing || undefined} onMouseDown={(e) => e.preventDefault()}>
+      {place.lift && (
+        <div className="lift" style={place.lift}>
           <Thumb src={l.thumb} />
           <span className="row-text">
             <span className="row-title two">{l.title}</span>
@@ -287,44 +221,22 @@ function Menu({ l, close }: P<"menu">) {
           </span>
         </div>
       )}
-      <div ref={ref} className="glass menu" role="menu" style={pos.menu}>
-        {l.items.map((m, i) => (
-          <button
-            key={i}
-            role="menuitem"
-            disabled={m.disabled}
-            data-danger={m.danger || undefined}
-            data-section={(m.section && i > 0) || undefined}
-            onClick={() => {
-              close();
-              m.run();
-            }}
-          >
-            <span className="ic">{m.checked !== undefined ? m.checked && <Icon n="check" size={18} /> : m.icon && <Icon n={m.icon} size={21} />}</span>
-            {m.label}
-          </button>
-        ))}
-      </div>
-    </>
+      <LayerMenu l={l} icon={icon} anchor={place.anchor} />
+    </div>
   );
 }
 
+const icon = (n: Parameters<typeof Icon>[0]["n"]) => <Icon n={n} size={21} />;
+
 function LayerView({ l }: { l: Layer }) {
-  const store = useStore();
-  const close = (v?: unknown) => closeLayer(store, l.id, v);
-  return (
-    <div className="layer" data-type={l.type} data-preview={(l.type === "menu" && l.preview) || undefined} data-closing={l.closing || undefined}>
-      <div className="scrim" onClick={() => l.type !== "confirm" && close()} />
-      {l.type === "confirm" && <Alert l={l} close={close} />}
-      {l.type === "choose" && <ActionSheet l={l} close={close} />}
-      {l.type === "form" && <Form l={l} close={close} />}
-      {l.type === "urls" && <Urls l={l} close={close} />}
-      {l.type === "pick" && <Pick l={l} close={close} />}
-      {l.type === "video" && <Video l={l} close={close} />}
-      {l.type === "install" && <Install close={() => close()} />}
-      {l.type === "menu" && <Menu l={l} close={close} />}
-    </div>
-  );
+  if (l.type === "confirm") return <Confirm l={l} />;
+  if (l.type === "choose") return <Choose l={l} />;
+  if (l.type === "form") return <Form l={l} />;
+  if (l.type === "urls") return <Urls l={l} />;
+  if (l.type === "pick") return <Pick l={l} />;
+  if (l.type === "video") return <Video l={l} />;
+  if (l.type === "install") return <Install l={l} />;
+  return l.preview ? <Preview l={l} /> : <LayerMenu l={l} icon={icon} />;
 }
 
 export function Layers() {
@@ -338,50 +250,5 @@ export function Layers() {
   );
 }
 
-export function Toasts() {
-  const toasts = useAtomValue(toastsAtom);
-  const setToasts = useSetAtom(toastsAtom);
-  const progress = useAtomValue(progressAtom);
-  const setProgress = useSetAtom(progressAtom);
-  const t = toasts[toasts.length - 1];
-  const drop = () => setToasts((l) => l.filter((x) => x.id !== t.id));
-  return (
-    <div className="toasts" aria-live="polite">
-      {progress ? (
-        <div key="progress" className="glass toast">
-          <Spinner />
-          <span className="row-text">
-            {progress.title}
-            <small>
-              {progress.total > 1 ? `${progress.done} / ${progress.total}` : progress.detail}
-            </small>
-          </span>
-          <button disabled={progress.cancelled} onClick={() => setProgress({ ...progress, cancelled: true })}>
-            취소
-          </button>
-        </div>
-      ) : (
-        t && (
-          <div key={t.id} className="glass toast" onClick={drop}>
-            <Icon n={t.kind === "error" ? "warning" : t.kind === "success" ? "checked" : "info"} size={24} className={`kind-${t.kind ?? "info"}`} />
-            <span className="row-text">
-              {t.title}
-              {t.message && <small>{t.message}</small>}
-            </span>
-            {t.action && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  drop();
-                  t.action!.run();
-                }}
-              >
-                {t.action.label}
-              </button>
-            )}
-          </div>
-        )
-      )}
-    </div>
-  );
-}
+const toastIcon = { info: "info", success: "checked", error: "warning" } as const;
+export const kindIcon = (kind: keyof typeof toastIcon) => <Icon n={toastIcon[kind]} size={24} className={`kind-${kind}`} />;

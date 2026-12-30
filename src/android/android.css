@@ -314,5 +314,7 @@ html:has(:is([data-layout=medium], [data-layout=expanded])) .nui-toast { --nui-t
 html:has(.player[data-open]) .nui-toast { --nui-toast-margin-end: calc(16px + var(--sab)); }
 /* 시트의 아래쪽 항목을 가리지 않는다. 시트가 닫히면 다시 보인다 */
 dialog .nui-toast { display: none; }
+/* 진행 중인 작업은 닫지 않고 취소만 한다 */
+.nui-toast__item:has(.nui-toast__progress) > .nui-toast__close { display: none; }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
