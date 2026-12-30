@@ -63,16 +63,10 @@ export function NewPlaylistDialog({
       title="새 플레이리스트"
       icon={<FolderIcon size={28} />}
       onClose={() => close()}
-      footer={
-        <>
-          <Button variant="primary" disabled={!ok} onClick={() => close({ title: title.trim(), description, privacy })}>
-            만들기
-          </Button>
-          <Button onClick={() => close()}>
-            취소
-          </Button>
-        </>
-      }
+      actions={[
+        { role: "confirm", label: "만들기", disabled: !ok, onSelect: () => close({ title: title.trim(), description, privacy }) },
+        { role: "cancel", label: "취소" },
+      ]}
     >
       <TextField
         label="이름"
@@ -139,20 +133,10 @@ export function PlaylistPropertiesDialog({
       title={say(`${playlist.title} 속성`, `${playlist.title} 정보`)}
       onClose={() => close()}
       width={520}
-      footer={
-        <>
-          <Button
-            variant="primary"
-            disabled={ro || !title.trim()}
-            onClick={() => close(dirty ? { title: title.trim(), description, privacy } : undefined)}
-          >
-            확인
-          </Button>
-          <Button onClick={() => close()}>
-            취소
-          </Button>
-        </>
-      }
+      actions={[
+        { role: "confirm", label: "확인", disabled: ro || !title.trim(), onSelect: () => close(dirty ? { title: title.trim(), description, privacy } : undefined) },
+        { role: "cancel", label: "취소" },
+      ]}
     >
       <div className="flex items-center gap-4 border-b border-[var(--stroke)] pb-4">
         <FolderIcon size={56} thumb={playlist.thumbnail} special={playlist.special} readOnly={playlist.readOnly} />
@@ -205,11 +189,7 @@ export function VideoPropertiesDialog({
       title={say("동영상 속성", "동영상 정보")}
       onClose={close}
       width={520}
-      footer={
-        <Button variant="primary" onClick={close}>
-          확인
-        </Button>
-      }
+      actions={[{ role: "confirm", label: "확인" }]}
     >
       <div className="flex gap-4 border-b border-[var(--stroke)] pb-4">
         <Thumb src={item.thumbnail} duration={item.durationSec} unavailable={item.unavailable} className="w-[160px]" rounded={6} />
@@ -264,16 +244,10 @@ export function PickPlaylistDialog({
       title={title}
       onClose={() => close()}
       width={480}
-      footer={
-        <>
-          <Button variant="primary" disabled={!sel} onClick={() => close(sel!)}>
-            {okLabel}
-          </Button>
-          <Button onClick={() => close()}>
-            취소
-          </Button>
-        </>
-      }
+      actions={[
+        { role: "confirm", label: okLabel, disabled: !sel, onSelect: () => close(sel!) },
+        { role: "cancel", label: "취소" },
+      ]}
     >
       <div className="mb-2 text-[13px] text-fg2">항목을 넣을 플레이리스트를 선택하세요.</div>
       <SearchField className="mb-2" label="플레이리스트 검색" clearLabel="검색 지우기" placeholder="플레이리스트 검색" value={q} onValueChange={setQ} />
@@ -319,16 +293,10 @@ export function AddUrlsDialog({ close, targetTitle }: { close: (v?: string[]) =>
       title="URL로 동영상 추가"
       onClose={() => close()}
       width={520}
-      footer={
-        <>
-          <Button variant="primary" disabled={ids.length === 0} onClick={() => close(ids)}>
-            {ids.length ? `${ids.length}개 추가` : "추가"}
-          </Button>
-          <Button onClick={() => close()}>
-            취소
-          </Button>
-        </>
-      }
+      actions={[
+        { role: "confirm", label: ids.length ? `${ids.length}개 추가` : "추가", disabled: ids.length === 0, onSelect: () => close(ids) },
+        { role: "cancel", label: "취소" },
+      ]}
     >
       <div className="mb-2 text-[13px] text-fg2">
         <b className="text-fg">{targetTitle}</b>에 추가할 YouTube 동영상 링크나 ID를 붙여넣으세요. 여러 개는 줄바꿈으로 구분합니다.
@@ -376,7 +344,7 @@ export function DuplicateDialog({
     </button>
   );
   return (
-    <Dialog title="중복된 동영상" onClose={() => close()} width={500} footer={<Button onClick={() => close()}>취소</Button>}>
+    <Dialog title="중복된 동영상" onClose={() => close()} width={500} actions={[{ role: "cancel", label: "취소" }]}>
       <div className="mb-3 text-[13px] text-fg2">
         <b className="text-fg">{targetTitle}</b>에 이미 같은 동영상이 <b className="text-fg">{dupCount}개</b> 있습니다. ({total}개 중)
         <ul className="mt-2 list-inside list-disc text-[12px] text-fg3">
@@ -436,11 +404,7 @@ export function ShortcutsDialog({ close, list = SHORTCUTS }: { close: () => void
       title={say("바로 가기 키", "키보드 단축키")}
       onClose={close}
       width={520}
-      footer={
-        <Button variant="primary" onClick={close}>
-          닫기
-        </Button>
-      }
+      actions={[{ role: "confirm", label: "닫기" }]}
     >
       <dl className="grid grid-cols-[180px_1fr] gap-y-1.5 text-[13px]">
         {list.map(([k, v]) => (
@@ -462,11 +426,7 @@ export function AboutDialog({ close }: { close: () => void }) {
       title="YouTube 탐색기 정보"
       onClose={close}
       width={460}
-      footer={
-        <Button variant="primary" onClick={close}>
-          확인
-        </Button>
-      }
+      actions={[{ role: "confirm", label: "확인" }]}
     >
       <div className="flex items-center gap-3 border-b border-[var(--stroke)] pb-4">
         <AppIcon size={48} />
@@ -501,11 +461,7 @@ export function SettingsDialog({
       title="설정"
       onClose={close}
       width={520}
-      footer={
-        <Button variant="primary" onClick={close}>
-          닫기
-        </Button>
-      }
+      actions={[{ role: "confirm", label: "닫기" }]}
     >
       <List variant="secondary">
         <ListItem

@@ -115,8 +115,12 @@
 }
 
 /* os-native-ui: 앱의 글꼴과 강조색. 탐색기는 빽빽한 화면이라 본문을 13px로 둔다 */
+.nui-toast { white-space: pre-line; word-break: keep-all; }
 .nui-scope {
   --nui-font: var(--font);
+  --nui-dialog-body-text: 400 0.875rem / 1.25rem;
+  --nui-toast-width: 364px; --nui-toast-max-width: 364px; --nui-toast-radius: 8px; --nui-toast-icon-size: 20px;
+  --nui-toast-margin: 12px; --nui-toast-margin-end: calc(var(--taskbar-h) + 12px);
   --nui-font-body-size: 0.8125rem;
   --nui-font-label-size: 0.8125rem;
   --nui-button-text-medium: 0.8125rem / 1.25rem;
@@ -276,18 +280,6 @@ textarea {
     background: var(--menu);
     box-shadow: var(--shadow-menu);
     animation: menu-in 0.16s cubic-bezier(0.1, 0.9, 0.2, 1);
-  }
-  .menu-item {
-    @apply relative flex w-full items-center gap-3 rounded-[4px] pl-3 pr-3 text-left;
-    height: 32px;
-    min-width: 200px;
-  }
-  .menu-item:hover:not(:disabled),
-  .menu-item[data-open="true"] {
-    background: var(--hover);
-  }
-  .menu-item:disabled {
-    opacity: 0.4;
   }
 
   /* 선택 상태 */

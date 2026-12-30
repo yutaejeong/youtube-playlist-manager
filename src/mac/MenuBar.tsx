@@ -33,7 +33,7 @@ function Clock() {
 
 function InstallHelp({ close }: { close: () => void }) {
   return (
-    <Dialog title="Dock에 추가" onClose={close} width={420} footer={<Button variant="primary" onClick={close}>확인</Button>}>
+    <Dialog title="Dock에 추가" onClose={close} width={420} actions={[{ role: "confirm", label: "확인" }]}>
       Safari 메뉴 막대에서 <b>파일 → Dock에 추가</b>를 고르면, 주소 막대 없이 앱처럼 따로 열 수 있습니다.
     </Dialog>
   );

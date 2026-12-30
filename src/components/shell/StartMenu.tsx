@@ -35,11 +35,7 @@ function IosInstallDialog({ close }: { close: () => void }) {
       // eslint-disable-next-line @next/next/no-img-element
       icon={<img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-[10px]" />}
       onClose={close}
-      footer={
-        <Button variant="primary" onClick={close}>
-          확인
-        </Button>
-      }
+      actions={[{ role: "confirm", label: "확인" }]}
     >
       <p className="text-fg2">Safari에서 홈 화면에 추가하면 주소 표시줄 없이 앱처럼 전체 화면으로 실행됩니다.</p>
       <ol className="mt-4 space-y-3 text-[13.5px]">
@@ -102,7 +98,7 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
     setTimeout(() => input.current?.focus(), 30);
     const close = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
-      if (panel.current?.contains(t) || t.closest("[data-start-button]") || t.closest(".menu")) return;
+      if (panel.current?.contains(t) || t.closest("[data-start-button]") || t.closest(".nui-menu")) return;
       setOpen(false);
     };
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
