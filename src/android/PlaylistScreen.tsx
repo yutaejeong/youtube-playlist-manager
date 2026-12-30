@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "os-native-ui";
-import { useRef } from "react";
+import { Button, ListItem } from "os-native-ui";
+import { memo, useRef } from "react";
 import { friendlyError } from "@/lib/backend/types";
 import { formatCompact, formatTotalDuration, privacyLabel } from "@/lib/format";
 import type { PlaylistItem } from "@/lib/types";
@@ -10,107 +10,85 @@ import { useDrag, useLongPress } from "@/mobile/gestures";
 import { useNav } from "@/mobile/nav";
 import { Thumb } from "@/mobile/Thumb";
 import { usePlaylistPage } from "@/mobile/usePlaylistPage";
+import { useRows, VideoList, type VideoRowProps } from "@/mobile/VideoList";
 import { Icon } from "./icons";
 import { Empty, IconButton, Loading, Screen } from "./Screen";
 
-type Page = ReturnType<typeof usePlaylistPage>;
 
-function VideoRow({ it, i, p }: { it: PlaylistItem; i: number; p: Page }) {
-  const box = useRef<HTMLDivElement>(null);
-  const front = useRef<HTMLDivElement>(null);
-  const selecting = !!p.sel;
-  const checked = !!p.sel?.has(it.id);
+/** 긴 목록에서 고른 행만 다시 그리도록, 그리는 데 쓰는 값은 따로 받고 나머지는 누를 때 page에서 읽는다 */
+const VideoRow = memo(function VideoRow({ it, i, page, selecting, checked, swipe }: VideoRowProps) {
   const menu = () =>
-    p.act.menu(
+    page.current.act.menu(
       null,
-      p.act.videoMenu(it, {
-        readOnly: p.readOnly,
-        playlistTitle: p.playlist?.title,
-        reorder: p.canReorder,
-        count: p.items.length,
-        play: () => p.playAt(i),
+      page.current.act.videoMenu(it, {
+        readOnly: page.current.readOnly,
+        playlistTitle: page.current.playlist?.title,
+        reorder: page.current.canReorder,
+        count: page.current.items.length,
+        play: () => page.current.playAt(i),
       }),
       { title: it.title, subtitle: it.channelTitle, thumb: it.thumbnail },
     );
-  const press = useLongPress(
+  const { onClick, ...press } = useLongPress(
     () => {
       navigator.vibrate?.(15);
-      if (selecting) p.toggle(it.id);
-      else p.startSelect(it.id);
+      if (selecting) page.current.check(it.id, !checked);
+      else page.current.startSelect(it.id);
     },
-    () => (selecting ? p.toggle(it.id) : it.unavailable ? menu() : p.playAt(i)),
+    () => (it.unavailable ? menu() : page.current.playAt(i)),
   );
-  // 옆으로 밀어서 삭제
-  useDrag(box, {
+  // 옆으로 밀어서 삭제. 묻지 않고 지우므로, 짧게 튕겨도 실행되는 패키지의 밀기 대신 폭의 40%를 넘겨야 하는 이 손짓을 쓴다
+  const row = useRef<HTMLLIElement>(null);
+  useDrag(row, {
     axis: "x",
-    enabled: !p.readOnly && !selecting,
+    enabled: swipe,
     begin: () => {
-      front.current!.style.transition = "none";
+      row.current!.dataset.pulled = "";
       return true;
     },
     move: ({ dx }) => {
-      front.current!.style.transform = `translateX(${dx}px)`;
-      const far = Math.abs(dx) > box.current!.offsetWidth * 0.4;
-      box.current!.dataset.swipe = dx > 0 ? "right" : "left";
-      if (far !== (box.current!.dataset.armed !== undefined)) {
-        box.current!.toggleAttribute("data-armed", far);
+      const el = row.current!;
+      el.style.setProperty("--x", `${dx}px`);
+      el.dataset.dir = dx > 0 ? "right" : "left";
+      const far = Math.abs(dx) > el.offsetWidth * 0.4;
+      if (far !== (el.dataset.far !== undefined)) {
+        el.toggleAttribute("data-far", far);
         navigator.vibrate?.(8);
       }
     },
     end: ({ dx, vx }) => {
-      const el = front.current!;
-      const w = box.current!.offsetWidth;
-      el.style.transition = "";
+      const el = row.current!;
+      const w = el.offsetWidth;
       const go = Math.abs(dx) > w * 0.4 || (Math.abs(vx) > 0.8 && Math.abs(dx) > 60);
-      box.current!.removeAttribute("data-armed");
-      if (!go) {
-        el.style.transform = "";
-        return;
-      }
-      el.style.transform = `translateX(${dx > 0 ? w : -w}px)`;
-      void p.act.removeVideos([it]).finally(() => {
-        if (front.current) front.current.style.transform = "";
-      });
+      delete el.dataset.pulled;
+      delete el.dataset.far;
+      el.style.setProperty("--x", go ? `${dx > 0 ? w : -w}px` : "0px");
+      if (go) void page.current.act.removeVideos([it]).finally(() => row.current?.style.setProperty("--x", "0px"));
     },
   });
   return (
-    <div ref={box} className="swipe" data-row>
-      <span className="swipe-bg" aria-hidden>
-        <Icon n="trash" />
-        <Icon n="trash" />
-      </span>
-      <div ref={front} className="row r" role={selecting ? "checkbox" : "button"} aria-checked={selecting ? checked : undefined} tabIndex={0} data-checked={checked || undefined} {...press}>
-        {p.canReorder && !selecting && (
-          <span className="handle" aria-label="순서 바꾸기" {...p.handle(i)} onClick={(e) => e.stopPropagation()}>
-            <Icon n="drag" />
-          </span>
-        )}
-        <span className="pick-thumb">
-          <Thumb src={it.thumbnail} duration={it.durationSec} off={it.unavailable} />
-          {checked && (
-            <span className="tick">
-              <Icon n="check" />
-            </span>
-          )}
+    <ListItem
+      ref={row}
+      className="video"
+      leading={<Thumb src={it.thumbnail} duration={it.durationSec} off={it.unavailable} />}
+      label={<span className="row-title two">{it.title}</span>}
+      description={
+        <span className="row-sub">
+          {it.unavailable ? "볼 수 없는 동영상" : [it.channelTitle, it.viewCount !== undefined && `조회수 ${formatCompact(it.viewCount)}회`].filter(Boolean).join(" · ")}
         </span>
-        <span className="row-text">
-          <span className="row-title two">{it.title}</span>
-          <span className="row-sub">
-            {it.unavailable ? "볼 수 없는 동영상" : [it.channelTitle, it.viewCount !== undefined && `조회수 ${formatCompact(it.viewCount)}회`].filter(Boolean).join(" · ")}
-          </span>
-        </span>
-        {!selecting && (
-          <span data-nolong onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
-            <IconButton n="more" label={`${it.title} 메뉴`} onClick={menu} />
-          </span>
-        )}
-      </div>
-    </div>
+      }
+      actionProps={press}
+      onClick={onClick}
+      checked={selecting ? checked : undefined}
+      onCheckedChange={(on) => page.current.check(it.id, on)}
+      trailing={!selecting && <IconButton n="more" label={`${it.title} 메뉴`} onClick={menu} />}
+    />
   );
-}
+});
 
 export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
   const p = usePlaylistPage(id);
+  const rows = useRows(p);
   const nav = useNav();
   const pl = p.playlist;
   useBack(!!p.sel, BACK.select, p.endSelect);
@@ -190,11 +168,11 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
       {p.loading ? (
         <Loading />
       ) : p.items.length ? (
-        <div className="rows">
+        <VideoList onMove={!p.sel && p.canReorder ? p.move : undefined}>
           {p.items.map((it, i) => (
-            <VideoRow key={it.id} it={it} i={i} p={p} />
+            <VideoRow key={it.id} it={it} i={i} {...rows} checked={!!p.sel?.has(it.id)} />
           ))}
-        </div>
+        </VideoList>
       ) : (
         <Empty
           icon="queue"

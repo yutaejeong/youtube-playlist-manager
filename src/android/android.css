@@ -148,17 +148,23 @@ html[data-kb] [data-layout=compact] .nav { display: none; }
 .thumb-time { position: absolute; right: 4px; bottom: 4px; padding: 0 4px; border-radius: 4px; background: #000c; color: #fff; font-size: 11px; line-height: 16px; font-weight: 500; }
 .folder { position: relative; }
 .folder b { position: absolute; right: 0; top: 0; bottom: 0; width: 34px; border-radius: 0 8px 8px 0; background: #000a; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 500 11px/14px inherit; font-size: 11px; line-height: 14px; }
-.swipe { position: relative; overflow: hidden; contain-intrinsic-size: auto 76px; content-visibility: auto; }
-.swipe .row { min-height: 76px; transition: transform .25s var(--std), background .15s; }
-.swipe-bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: var(--surface-container-highest); color: var(--on-surface-variant); transition: background .2s; }
-.swipe[data-armed] .swipe-bg { background: var(--error-container); color: var(--on-error-container); }
-.swipe[data-swipe=left] .swipe-bg svg:first-child, .swipe[data-swipe=right] .swipe-bg svg:last-child { visibility: hidden; }
-.swipe[data-dragging] { z-index: 5; content-visibility: visible; overflow: visible; }
-.swipe[data-dragging] .row { background: var(--surface-container-high); box-shadow: 0 6px 16px #0004; border-radius: 16px; }
-.handle { display: grid; place-items: center; width: 40px; height: 48px; margin: 0 -8px 0 -12px; color: var(--outline); }
-.row[data-checked] { background: var(--secondary-container); }
-.pick-thumb { position: relative; flex: none; }
-.tick { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--primary) 75%, transparent); color: var(--on-primary); animation: tick .25s var(--spring); }
+.videos { --nui-list-item-height: 76px; --nui-list-item-padding: 8px 0 8px 16px; --nui-list-item-gap: 16px; --nui-list-item-trailing-inset: 0px; --nui-list-item-moving-bg: var(--surface-container-high); --nui-list-item-moving-fg: inherit; --nui-list-item-moving-shadow: 0 6px 16px #0004; }
+.video { content-visibility: auto; contain-intrinsic-size: auto 76px; }
+.video[data-moving] { content-visibility: visible; }
+.videos > .nui-list__body[data-moving] { background: none; }
+/* 옆으로 밀어 지우기: 행의 내용이 --x만큼 비킨 자리에 바탕과 휴지통을 그린다 */
+.video[data-dir] > * { translate: var(--x, 0px); transition: translate .25s var(--std); }
+.video[data-dir][data-pulled] > * { transition: none; }
+.video[data-dir]::before, .video[data-dir]::after { content: ""; position: absolute; inset-block: 0; width: max(var(--x, 0px), -1 * var(--x, 0px)); background: var(--surface-container-highest); transition: width .25s var(--std), background .2s; }
+.video[data-dir]::after { background: var(--on-surface-variant); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-11q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h158q0-13 8.63-21.5 8.62-8.5 21.37-8.5h204q12.75 0 21.38 8.62Q612-822.75 612-810h158q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-11v570q0 24.75-17.62 42.37Q723.75-120 699-120H261Zm438-630H261v570h438v-570ZM418.5-274.63q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63Zm166 0q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63ZM261-750v570-570Z'/%3E%3C/svg%3E") 24px center / 24px no-repeat; }
+.video[data-dir=right]::before, .video[data-dir=right]::after { left: 0; }
+.video[data-dir=left]::before, .video[data-dir=left]::after { right: 0; }
+.video[data-dir=left]::after { mask-position: right 24px center; }
+.video[data-pulled]::before, .video[data-pulled]::after { transition: background .2s; }
+.video[data-far]::before { background: var(--error-container); }
+.video[data-far]::after { background: var(--on-error-container); }
+/* 손잡이는 지금처럼 앞쪽에 둔다 */
+.video > .nui-list-item__reorder { order: -1; padding: 0; margin-inline-end: -16px; }
 @keyframes tick { from { transform: scale(.7); opacity: 0; } }
 .skeleton .row-text i { display: block; height: 14px; width: 70%; border-radius: 7px; background: var(--surface-container-highest); }
 .skeleton .row-text i + i { width: 40%; margin-top: 10px; }

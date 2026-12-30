@@ -53,9 +53,6 @@ export function useLongPress(onLong: (el: HTMLElement) => void, onTap?: () => vo
   };
 }
 
-/** 화면의 스크롤 영역. iOS Safari 탭에서는 문서가 대신 스크롤된다 (ios/flow.ts) */
-const scrollerOf = (el: HTMLElement) => (document.documentElement.dataset.flow !== undefined ? (document.scrollingElement as HTMLElement) : el);
-
 interface DragInfo {
   dx: number;
   dy: number;
@@ -170,77 +167,6 @@ export function useSheetDrag(ref: RefObject<HTMLElement>, onClose: () => void) {
         el.style.transform = "";
         onClose();
       } else el.style.transform = "";
-    },
-  });
-}
-
-/**
- * 손잡이를 잡고 목록 순서 바꾸기. 끄는 동안은 DOM만 움직이고, 놓았을 때 한 번 알린다.
- * 각 행은 data-row, 스크롤 영역은 data-scroll 이어야 한다.
- */
-export function useReorder(onDrop: (from: number, to: number) => void) {
-  const cb = useRef(onDrop);
-  cb.current = onDrop;
-  return (index: number) => ({
-    style: { touchAction: "none" as const },
-    "data-nolong": "",
-    onPointerDown: (e: RPointerEvent<HTMLElement>) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const handle = e.currentTarget;
-      const row = handle.closest<HTMLElement>("[data-row]");
-      const area = handle.closest<HTMLElement>("[data-scroll]");
-      if (!row?.parentElement || !area) return;
-      const scroller = scrollerOf(area);
-      const rows = Array.from(row.parentElement.querySelectorAll<HTMLElement>(":scope > [data-row]"));
-      const h = row.offsetHeight;
-      const y0 = e.clientY;
-      const s0 = scroller.scrollTop;
-      let y = y0;
-      let to = index;
-      let raf = 0;
-      handle.setPointerCapture(e.pointerId);
-      row.dataset.dragging = "";
-      navigator.vibrate?.(12);
-      const frame = () => {
-        const box = scroller === area ? area.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
-        const edge = 90;
-        const speed = y < box.top + edge ? (y - box.top - edge) / 7 : y > box.bottom - edge ? (y - box.bottom + edge) / 7 : 0;
-        if (speed) scroller.scrollTop += speed;
-        const off = Math.max(-index * h, Math.min((rows.length - 1 - index) * h, y - y0 + scroller.scrollTop - s0));
-        const next = index + Math.round(off / h);
-        if (next !== to) {
-          to = next;
-          navigator.vibrate?.(4);
-        }
-        row.style.transform = `translateY(${off}px)`;
-        rows.forEach((r, i) => {
-          if (r === row) return;
-          r.style.transition = "transform .2s cubic-bezier(.2,0,0,1)";
-          r.style.transform = i > index && i <= to ? `translateY(${-h}px)` : i < index && i >= to ? `translateY(${h}px)` : "";
-        });
-        raf = requestAnimationFrame(frame);
-      };
-      raf = requestAnimationFrame(frame);
-      const move = (ev: PointerEvent) => {
-        y = ev.clientY;
-      };
-      const finish = (ev: PointerEvent) => {
-        cancelAnimationFrame(raf);
-        handle.removeEventListener("pointermove", move);
-        handle.removeEventListener("pointerup", finish);
-        handle.removeEventListener("pointercancel", finish);
-        delete row.dataset.dragging;
-        rows.forEach((r) => {
-          r.style.transition = "";
-          r.style.transform = "";
-        });
-        if (ev.type === "pointerup" && to !== index) cb.current(index, to);
-      };
-      handle.addEventListener("pointermove", move);
-      handle.addEventListener("pointerup", finish);
-      handle.addEventListener("pointercancel", finish);
     },
   });
 }

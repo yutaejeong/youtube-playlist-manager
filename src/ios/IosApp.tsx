@@ -39,7 +39,7 @@ function useSwipeBack(ref: RefObject<HTMLDivElement>, canPop: boolean) {
     begin: (e, { dx }) => {
       if (dx < 0) return false;
       const t = e.target as HTMLElement;
-      if (e.touches[0].clientX - dx > 32 && t.closest("[data-hscroll], input, textarea, [data-open-row]")) return false;
+      if (e.touches[0].clientX - dx > 32 && t.closest("[data-hscroll], input, textarea")) return false;
       const pages = ref.current!.querySelectorAll<HTMLElement>(":scope > .stack > .page:not([data-state=exit])");
       const top = pages[pages.length - 1];
       const under = pages[pages.length - 2];
