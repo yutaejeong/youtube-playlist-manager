@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import { atomWithStorage, createJSONStorage } from "jotai/utils";
+import { atomWithStorage, createJSONStorage, selectAtom } from "jotai/utils";
 import type { ReactNode } from "react";
 import { uid } from "@/lib/format";
 import type { BinEntry, Loc, Playlist, PlaylistItem, SortState, UserInfo, ViewMode } from "@/lib/types";
@@ -133,7 +133,8 @@ export interface SnapRect {
   h: number;
 }
 export interface WinState {
-  kind: "explorer" | "player";
+  /** settings는 macOS의 설정 윈도우 */
+  kind: "explorer" | "player" | "settings";
   open: boolean;
   min: boolean;
   max: boolean;
@@ -153,6 +154,15 @@ export const defaultWindows: Record<WinId, WinState> = {
 export const windowsAtom = atomWithStorage<Record<WinId, WinState>>("ytpm-windows", defaultWindows, sessionJSON(), {
   getOnInit: true,
 });
+/** 열린 탐색기 창 id 목록만 구독 (창을 끌 때마다 바탕 화면 전체가 다시 그려지지 않게) */
+export const explorerWinIdsAtom = selectAtom(
+  windowsAtom,
+  (w) =>
+    Object.keys(w)
+      .filter((id) => w[id].kind === "explorer" && w[id].open)
+      .join("|"),
+);
+
 export const focusedWinAtom = atom<WinId | null>(MAIN_EXPLORER);
 /** 제목 표시줄을 끌고 있는 창 */
 export const draggingWinAtom = atom<WinId | null>(null);
@@ -225,6 +235,8 @@ export interface MenuState {
   items: MenuItem[];
   quick?: MenuItem[];
   minWidth?: number;
+  /** 단추에서 내려온 메뉴 (컨텍스트 메뉴가 아님) */
+  pullDown?: boolean;
 }
 export const menuAtom = atom<MenuState | null>(null);
 

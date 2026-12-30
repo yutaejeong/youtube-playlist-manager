@@ -49,7 +49,7 @@ export function useContextMenu() {
       },
       openBelow(el: HTMLElement, items: MenuItem[], minWidth?: number) {
         const r = el.getBoundingClientRect();
-        setMenu({ x: r.left, y: r.bottom + 4, items, minWidth });
+        setMenu({ x: r.left, y: r.bottom + 4, items, minWidth, pullDown: true });
       },
       close() {
         setMenu(null);

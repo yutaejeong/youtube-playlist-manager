@@ -247,10 +247,9 @@ export function ToastHost() {
 
 /* ───────────── 진행률 (파일 복사 대화 상자) ───────────── */
 
-export function ProgressHost() {
+export function useProgress() {
   const [p, setP] = useAtom(progressAtom);
   const [visible, setVisible] = useState(false);
-  const [expanded, setExpanded] = useState(true);
   useEffect(() => {
     if (!p) {
       setVisible(false);
@@ -264,6 +263,15 @@ export function ProgressHost() {
   const elapsed = (Date.now() - p.startedAt) / 1000;
   const rate = p.done / Math.max(elapsed, 0.1);
   const remainSec = rate > 0 ? Math.ceil((p.total - p.done) / rate) : null;
+  const cancel = () => setP((x) => (x ? { ...x, cancelled: true, detail: "취소하는 중..." } : x));
+  return { p, pct, remainSec, visible, cancel };
+}
+
+export function ProgressHost() {
+  const progress = useProgress();
+  const [expanded, setExpanded] = useState(true);
+  if (!progress) return null;
+  const { p, pct, remainSec, visible, cancel } = progress;
   return (
     <div className="fixed inset-0 z-[880]" style={{ cursor: "progress" }}>
       {visible && (
@@ -279,7 +287,7 @@ export function ProgressHost() {
             <button
               className="flex h-8 w-[46px] items-center justify-center hover:bg-[#c42b1c] hover:text-white"
               aria-label="취소"
-              onClick={() => setP((x) => (x ? { ...x, cancelled: true, detail: "취소하는 중..." } : x))}
+              onClick={cancel}
             >
               <Dismiss16Regular />
             </button>
@@ -320,7 +328,7 @@ export function ProgressHost() {
               <Button
                 className="min-w-[96px]"
                 disabled={p.cancelled}
-                onClick={() => setP((x) => (x ? { ...x, cancelled: true, detail: "취소하는 중..." } : x))}
+                onClick={cancel}
               >
                 취소
               </Button>

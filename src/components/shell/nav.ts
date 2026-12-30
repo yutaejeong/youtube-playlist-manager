@@ -124,6 +124,7 @@ export function reconcileWindows(store: Store) {
   const wins: Record<WinId, WinState> = {};
   for (const [id, w] of Object.entries(store.get(windowsAtom))) {
     const kind = w.kind ?? (id === "player" ? "player" : "explorer");
+    if (kind === "settings") continue;
     if (kind === "explorer" && id !== MAIN_EXPLORER && !tabs[id]?.tabs.length) continue;
     wins[id] = { ...w, kind, snap: w.snap ?? null };
   }

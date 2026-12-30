@@ -27,9 +27,27 @@ export interface AddressBarHandle {
   focusSearch: () => void;
 }
 
+/** 플레이리스트 URL·ID·이름이나 위치 이름으로 이동한다 */
+export function useGoTo() {
+  const m = useExplorer();
+  return (t: string) => {
+    const pid = extractPlaylistId(t);
+    if (pid) return m.navigate({ kind: "playlist", id: pid });
+    const lower = t.toLowerCase();
+    if (["홈", "home"].includes(lower)) return m.navigate({ kind: "home" });
+    if (["휴지통", "recycle", "trash"].includes(lower)) return m.navigate({ kind: "recycle" });
+    if (["내 플레이리스트", "playlists", "library"].includes(lower)) return m.navigate({ kind: "library" });
+    const hit = m.playlists?.find((p) => p.title.toLowerCase() === lower);
+    if (hit) return m.navigate({ kind: "playlist", id: hit.id });
+    m.navigate({ kind: "library" });
+    setTimeout(() => m.setSearch(t));
+  };
+}
+
 export const AddressBar = forwardRef<AddressBarHandle>(function AddressBar(_, ref) {
   const m = useExplorer();
   const menu = useContextMenu();
+  const goTo = useGoTo();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const addrInput = useRef<HTMLInputElement>(null);
@@ -70,16 +88,7 @@ export const AddressBar = forwardRef<AddressBarHandle>(function AddressBar(_, re
     const t = text.trim();
     setEditing(false);
     if (!t) return;
-    const pid = extractPlaylistId(t);
-    if (pid) return m.navigate({ kind: "playlist", id: pid });
-    const lower = t.toLowerCase();
-    if (["홈", "home"].includes(lower)) return m.navigate({ kind: "home" });
-    if (["휴지통", "recycle", "trash"].includes(lower)) return m.navigate({ kind: "recycle" });
-    if (["내 플레이리스트", "playlists", "library"].includes(lower)) return m.navigate({ kind: "library" });
-    const hit = m.playlists?.find((p) => p.title.toLowerCase() === lower);
-    if (hit) return m.navigate({ kind: "playlist", id: hit.id });
-    m.navigate({ kind: "library" });
-    setTimeout(() => m.setSearch(t));
+    goTo(t);
   };
 
   const openChildren = (el: HTMLElement, children: Seg["children"]) => {

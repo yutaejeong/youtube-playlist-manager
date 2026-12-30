@@ -19,6 +19,7 @@ import { useSetAtom } from "jotai";
 import { useState } from "react";
 import { useContextMenu } from "@/hooks/ui";
 import { extractVideoIds } from "@/lib/format";
+import { say } from "@/lib/keys";
 import type { Loc, Playlist } from "@/lib/types";
 import { dragHintAtom } from "@/store/atoms";
 import { FolderIcon, RecycleBinIcon, Spinner } from "../icons";
@@ -122,38 +123,45 @@ function NavItem({
   );
 }
 
-export function NavPane({ cmd }: { cmd: Commands }) {
+/** 사이드바에 있는 플레이리스트의 상황에 맞는 메뉴 */
+export function usePlaylistMenu(cmd: Commands) {
   const m = useExplorer();
   const menu = useContextMenu();
-  const [expanded, setExpanded] = useState(true);
-  const pinned = cmd.myPins
-    .map((id) => m.playlists?.find((p) => p.id === id) ?? (id === m.likesId ? m.likesPlaylist : undefined))
-    .filter(Boolean) as Playlist[];
-
   const playlistMenu = (e: React.MouseEvent, p: Playlist) => {
     const pinnedNow = cmd.myPins.includes(p.id);
     menu.open(e, [
       { label: "열기", icon: <FolderOpen20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }) },
-      { label: "새 탭에서 열기", icon: <TabAdd20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newTab: true }) },
-      { label: "새 창에서 열기", icon: <WindowNew20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newWindow: true }) },
+      { label: say("새 탭에서 열기", "새로운 탭에서 열기"), icon: <TabAdd20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newTab: true }) },
+      { label: say("새 창에서 열기", "새로운 윈도우에서 열기"), icon: <WindowNew20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newWindow: true }) },
       {
         label: "모두 재생",
         icon: <Play20Regular />,
         onClick: async () => cmd.play((await cmd.ops.ensureItems(p.id)).filter((i) => !i.unavailable), 0, p.title),
       },
       { divider: true },
-      { label: pinnedNow ? "즐겨찾기에서 제거" : "즐겨찾기에 고정", icon: pinnedNow ? <PinOff20Regular /> : <Pin20Regular />, onClick: () => cmd.togglePin(p) },
+      { label: pinnedNow ? say("즐겨찾기에서 제거", "사이드바에서 제거") : say("즐겨찾기에 고정", "사이드바에 추가"), icon: pinnedNow ? <PinOff20Regular /> : <Pin20Regular />, onClick: () => cmd.togglePin(p) },
       { label: "붙여넣기", icon: <ClipboardPaste20Regular />, disabled: p.readOnly || !cmd.clipboard, onClick: () => cmd.paste(p.id) },
       { divider: true },
       {
-        label: "삭제",
+        label: say("삭제", "휴지통으로 이동"),
         icon: <Delete20Regular />,
         disabled: p.readOnly,
         onClick: () => cmd.remove(false, [{ kind: "playlist", key: `p:${p.id}`, playlist: p }]),
       },
-      { label: "속성", icon: <Info20Regular />, onClick: () => cmd.properties({ kind: "playlist", key: `p:${p.id}`, playlist: p }) },
+      { label: say("속성", "정보 가져오기"), icon: <Info20Regular />, onClick: () => cmd.properties({ kind: "playlist", key: `p:${p.id}`, playlist: p }) },
     ]);
   };
+  return playlistMenu;
+}
+
+export function NavPane({ cmd }: { cmd: Commands }) {
+  const m = useExplorer();
+  const menu = useContextMenu();
+  const playlistMenu = usePlaylistMenu(cmd);
+  const [expanded, setExpanded] = useState(true);
+  const pinned = cmd.myPins
+    .map((id) => m.playlists?.find((p) => p.id === id) ?? (id === m.likesId ? m.likesPlaylist : undefined))
+    .filter(Boolean) as Playlist[];
 
   return (
     <nav className="scroll flex h-full flex-col gap-0.5 px-1.5 py-2" aria-label="탐색 창">

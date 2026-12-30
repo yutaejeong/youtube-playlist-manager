@@ -1,7 +1,11 @@
 "use client";
 
 import { Button, TextField } from "os-native-ui";
+import { useStore } from "jotai";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { isMac } from "@/lib/keys";
+import { focusedWinAtom } from "@/store/atoms";
 
 export function Dialog({
   title,
@@ -19,14 +23,19 @@ export function Dialog({
   width?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const store = useStore();
+  // macOS의 시트는 앞쪽 윈도우 위에 뜬다. 윈도우가 없으면 화면 가운데의 알림 창이 된다
+  const [host] = useState(() => (isMac() ? document.querySelector<HTMLElement>(`[data-win="${CSS.escape(store.get(focusedWinAtom) ?? "")}"]:not([data-min])`) : null));
   useEffect(() => {
     const el = ref.current;
-    const first = el?.querySelector<HTMLElement>("[data-autofocus], input, textarea, .nui-button[data-variant=primary]");
+    // macOS에서는 파괴적인 단추가 기본 단추(Return)가 되지 않는다
+    const first = el?.querySelector<HTMLElement>(`[data-autofocus], input, textarea, .nui-button[data-variant=primary]${isMac() ? ":not([data-tone=danger])" : ""}`) ?? (isMac() ? el : null);
     first?.focus();
     if (first instanceof HTMLInputElement) first.select();
   }, []);
-  return (
+  const dialog = (
     <div
+      data-dialog-back={host ? "sheet" : "alert"}
       className="anim-fade fixed inset-0 z-[900] flex items-center justify-center bg-black/30 p-4"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) {
@@ -39,13 +48,15 @@ export function Dialog({
       }}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === "Escape") onClose();
+        if (e.key === "Escape" || (isMac() && e.metaKey && e.key === ".")) onClose();
       }}
     >
       <div
         ref={ref}
         role="alertdialog"
+        tabIndex={isMac() ? -1 : undefined}
         aria-modal
+        data-dialog
         className="anim-dialog flex max-h-[88vh] w-full flex-col overflow-hidden rounded-[8px] border border-[var(--stroke-soft)]"
         style={{ maxWidth: width, background: "var(--surface-2)", boxShadow: "var(--shadow-win)" }}
       >
@@ -58,6 +69,7 @@ export function Dialog({
         </div>
         {footer && (
           <div
+            data-dialog-footer
             className="flex shrink-0 justify-end gap-2 border-t border-[var(--stroke)] px-6 py-6 [&>*]:flex-1 sm:[&>*]:flex-none sm:[&>*]:min-w-[120px]"
             style={{ background: "var(--chrome-solid)" }}
           >
@@ -67,6 +79,7 @@ export function Dialog({
       </div>
     </div>
   );
+  return host ? createPortal(dialog, host) : dialog;
 }
 
 export function ConfirmDialog({

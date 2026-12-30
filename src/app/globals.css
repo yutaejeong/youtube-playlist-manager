@@ -56,6 +56,10 @@
   --input-border: rgba(0, 0, 0, 0.1);
   --input-bottom: rgba(0, 0, 0, 0.45);
   --scroll: rgba(0, 0, 0, 0.35);
+  --marquee: rgba(0, 120, 215, 0.15);
+  --marquee-border: rgba(0, 120, 215, 0.85);
+  --drag-badge: #005fb8;
+  --player-on: #60cdff;
   --folder-back: #e8a920;
   --folder-front-1: #ffd96a;
   --folder-front-2: #fcc23c;

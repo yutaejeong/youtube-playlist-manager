@@ -21,6 +21,7 @@ import {
   videoUrl,
 } from "@/lib/format";
 import type { Playlist, PlaylistItem, Privacy } from "@/lib/types";
+import { say } from "@/lib/keys";
 import { DAILY_QUOTA } from "@/lib/quota";
 import type { PlaylistInput } from "@/lib/backend/types";
 import { useAtom } from "jotai";
@@ -135,7 +136,7 @@ export function PlaylistPropertiesDialog({
   const channels = items ? new Set(items.map((i) => i.channelTitle).filter(Boolean)).size : undefined;
   return (
     <Dialog
-      title={`${playlist.title} 속성`}
+      title={say(`${playlist.title} 속성`, `${playlist.title} 정보`)}
       onClose={() => close()}
       width={520}
       footer={
@@ -201,7 +202,7 @@ export function VideoPropertiesDialog({
 }) {
   return (
     <Dialog
-      title="동영상 속성"
+      title={say("동영상 속성", "동영상 정보")}
       onClose={close}
       width={520}
       footer={
@@ -343,7 +344,7 @@ export function AddUrlsDialog({ close, targetTitle }: { close: (v?: string[]) =>
         onValueChange={setText}
       />
       <div className="mt-2 text-[12px] text-fg3">
-        {ids.length ? `동영상 ${ids.length}개를 찾았습니다.` : "인식된 동영상이 없습니다."} 팁: 동영상 링크를 탐색기 창으로 끌어다 놓아도 추가됩니다.
+        {ids.length ? `동영상 ${ids.length}개를 찾았습니다.` : "인식된 동영상이 없습니다."} 팁: 동영상 링크를 {say("탐색기 창", "윈도우")}으로 끌어다 놓아도 추가됩니다.
       </div>
     </Dialog>
   );
@@ -398,7 +399,9 @@ export function DuplicateDialog({
   );
 }
 
-const SHORTCUTS: [string, string][] = [
+export type Shortcut = [keys: string, what: string];
+
+const SHORTCUTS: Shortcut[] = [
   ["Ctrl + C / X / V", "복사 / 잘라내기 / 붙여넣기"],
   ["Ctrl + Z", "실행 취소"],
   ["Delete", "휴지통으로 이동"],
@@ -427,10 +430,10 @@ const SHORTCUTS: [string, string][] = [
   ["끌어서 놓기", "이동 (Ctrl 누르면 복사)"],
 ];
 
-export function ShortcutsDialog({ close }: { close: () => void }) {
+export function ShortcutsDialog({ close, list = SHORTCUTS }: { close: () => void; list?: Shortcut[] }) {
   return (
     <Dialog
-      title="바로 가기 키"
+      title={say("바로 가기 키", "키보드 단축키")}
       onClose={close}
       width={520}
       footer={
@@ -440,7 +443,7 @@ export function ShortcutsDialog({ close }: { close: () => void }) {
       }
     >
       <dl className="grid grid-cols-[180px_1fr] gap-y-1.5 text-[13px]">
-        {SHORTCUTS.map(([k, v]) => (
+        {list.map(([k, v]) => (
           <div key={k} className="contents">
             <dt>
               <kbd className="rounded-[4px] border border-[var(--stroke-2)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11.5px]">{k}</kbd>
@@ -477,7 +480,7 @@ export function AboutDialog({ close }: { close: () => void }) {
         <p>
           YouTube Data API v3를 사용합니다. 모든 작업은 브라우저에서 직접 YouTube로 전송되며, 토큰과 데이터는 이 기기에만 저장됩니다.
         </p>
-        <p>이 앱은 YouTube 또는 Microsoft와 관련이 없는 개인 프로젝트입니다.</p>
+        <p>이 앱은 YouTube 또는 {say("Microsoft", "Apple")}와 관련이 없는 개인 프로젝트입니다.</p>
       </div>
     </Dialog>
   );
@@ -510,7 +513,7 @@ export function SettingsDialog({
           trailing={
             <div className="flex gap-2" role="group" aria-label="테마">
               {(["system", "light", "dark"] as const).map((t) => (
-                <Button key={t} variant={settings.theme === t ? "primary" : "secondary"} aria-current={settings.theme === t || undefined} onClick={() => onChange({ theme: t })}>
+                <Button key={t} variant={settings.theme === t ? "primary" : "secondary"} pressed={settings.theme === t} onClick={() => onChange({ theme: t })}>
                   {t === "system" ? "시스템 설정" : t === "light" ? "밝게" : "어둡게"}
                 </Button>
               ))}

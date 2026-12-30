@@ -3,7 +3,7 @@
 import { ChevronDown12Regular, ChevronUp12Regular, ArrowClockwise16Regular } from "@fluentui/react-icons";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Button } from "os-native-ui";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { friendlyError } from "@/lib/backend/types";
 import {
   extractVideoIds,
@@ -16,6 +16,7 @@ import {
   videoUrl,
   playlistUrl,
 } from "@/lib/format";
+import { addKey, isMac, isSecondaryClick, say } from "@/lib/keys";
 import type { Entry, Playlist, PlaylistItem, SortKey } from "@/lib/types";
 import { clipboardAtom, dragHintAtom } from "@/store/atoms";
 import { FolderIcon, RecycleBinIcon, Spinner, Thumb } from "../icons";
@@ -195,6 +196,7 @@ const Item = memo(function Item(p: ItemProps) {
   const common = {
     "data-key": e.key,
     "data-index": p.index,
+    "data-view": p.view,
     draggable: !p.renaming && e.kind !== "bin",
     onPointerDown: (ev: React.PointerEvent) => p.onPointerDown(ev, e, p.index),
     onClick: (ev: React.MouseEvent) => p.onClick(ev, e, p.index),
@@ -311,14 +313,14 @@ const Item = memo(function Item(p: ItemProps) {
     >
       {p.dropLine && <span className="pointer-events-none absolute bottom-2 top-2 z-10 w-[2px] rounded-full bg-[var(--accent)]" style={p.dropLine === "before" ? { left: -3 } : { right: -3 }} />}
       {check && <span className="absolute left-2 top-2 z-10">{check}</span>}
-      <div className="flex items-end justify-center" style={{ height: large ? 128 : 92 }}>
+      <div data-part="icon" className="flex items-end justify-center" style={{ height: large ? 128 : 92 }}>
         {entryIcon(e, large ? "l" : "m")}
       </div>
       <div className="w-full text-center">
         {p.renaming ? (
           nameNode
         ) : (
-          <span className={`line-clamp-2 break-words text-[12.5px] leading-[17px] ${unavailable ? "italic text-fg3" : ""}`}>{name}</span>
+          <span data-part="name" className={`line-clamp-2 break-words text-[12.5px] leading-[17px] ${unavailable ? "italic text-fg3" : ""}`}>{name}</span>
         )}
         {large && <span className="mt-0.5 block truncate text-[11.5px] text-fg3">{entrySub(e, m)}</span>}
       </div>
@@ -336,7 +338,24 @@ export function ContentView({ cmd }: { cmd: Commands }) {
   const clipboard = useAtomValue(clipboardAtom);
   const setHint = useSetAtom(dragHintAtom);
   const { group, cols } = useMemo(() => columnsFor(m), [m]);
-  const widths = cols.map((c) => s.columnWidths[`${group}:${c.id}`] ?? c.w);
+  // macOS: 세부 정보 칸이 열려 있어도 앞쪽 열(이름, 채널, 길이 등)이 보이도록 이름 열을 줄인다
+  const [paneW, setPaneW] = useState(0);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !isMac()) return;
+    const measure = () => {
+      el.style.setProperty("--pane-w", `${el.clientWidth}px`);
+      setPaneW(el.clientWidth);
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, []);
+  const saved = (c: Col) => s.columnWidths[`${group}:${c.id}`];
+  const front = cols.slice(0, cols.findIndex((c) => ["dur", "privacy", "location"].includes(c.id)) + 1);
+  const room = paneW - 16 - front.reduce((a, c) => a + (c.id === "name" ? 0 : saved(c) ?? c.w), 0);
+  const widths = cols.map((c) => saved(c) ?? (paneW && c.id === "name" ? Math.min(c.w, Math.max(200, room)) : c.w));
   const totalW = widths.reduce((a, b) => a + b, 0);
 
   const showNew = m.tab.renaming === "__new__";
@@ -370,7 +389,7 @@ export function ContentView({ cmd }: { cmd: Commands }) {
       if (m.tab.renaming && m.tab.renaming !== entry.key) m.setTab({ renaming: null });
       const key = entry.key;
       const sel = m.tab.sel;
-      if (e.button === 2) {
+      if (isSecondaryClick(e)) {
         if (!m.selSet.has(key)) m.setSelection([key], key, key);
         return;
       }
@@ -380,9 +399,9 @@ export function ContentView({ cmd }: { cmd: Commands }) {
         const a = m.tab.anchor ? keyIndex.get(m.tab.anchor) ?? 0 : 0;
         const [lo, hi] = a < index ? [a, index] : [index, a];
         const range = entries.slice(lo, hi + 1).map((x) => x.key);
-        const base = e.ctrlKey || e.metaKey ? sel.filter((k) => !range.includes(k)) : [];
+        const base = addKey(e) ? sel.filter((k) => !range.includes(k)) : [];
         m.setSelection([...base, ...range], m.tab.anchor ?? key, key);
-      } else if (e.ctrlKey || e.metaKey || (s.checkboxes && sel.length > 0 && e.pointerType === "touch")) {
+      } else if (addKey(e) || (s.checkboxes && sel.length > 0 && e.pointerType === "touch")) {
         m.setSelection(m.selSet.has(key) ? sel.filter((k) => k !== key) : [...sel, key], key, key);
       } else if (m.selSet.has(key)) {
         pendingSelect.current = key; // 드래그가 아니면 클릭 시 단일 선택
@@ -445,7 +464,7 @@ export function ContentView({ cmd }: { cmd: Commands }) {
       e.dataTransfer.setData(DND_MIME, "1");
       e.dataTransfer.effectAllowed = "copyMove";
 
-      // Windows 스타일 드래그 이미지 (썸네일 + 개수 배지)
+      // 드래그 이미지 (썸네일 + 개수 배지)
       const ghost = document.createElement("div");
       const thumb = vids[0]?.thumbnail;
       ghost.style.cssText =
@@ -457,7 +476,7 @@ export function ContentView({ cmd }: { cmd: Commands }) {
         const badge = document.createElement("div");
         badge.textContent = String(count);
         badge.style.cssText =
-          "position:absolute;right:-8px;bottom:-8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#005fb8;color:#fff;font:600 12px/22px 'Segoe UI',sans-serif;text-align:center;border:2px solid #fff;";
+          "position:absolute;right:-8px;bottom:-8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--drag-badge);color:#fff;font:600 12px/22px var(--font);text-align:center;border:2px solid #fff;";
         ghost.appendChild(badge);
       }
       document.body.appendChild(ghost);
@@ -539,14 +558,14 @@ export function ContentView({ cmd }: { cmd: Commands }) {
 
   /* ───── 드래그 선택 상자 ───── */
   const onBackgroundPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || isSecondaryClick(e)) return;
     if ((e.target as HTMLElement).closest("[data-key], [data-col-header], button, input")) return;
     if (m.tab.renaming) m.setTab({ renaming: null });
     const container = scrollRef.current!;
     const startScroll = container.scrollTop;
     const sx = e.clientX;
     const sy = e.clientY;
-    const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+    const additive = addKey(e) || e.shiftKey;
     const base = additive ? m.tab.sel : [];
     if (!additive) m.setSelection([], null, null);
     let lastY = sy;
@@ -632,7 +651,7 @@ export function ContentView({ cmd }: { cmd: Commands }) {
       );
     else if (m.loc.kind === "playlist")
       empty = m.currentNotFound ? "플레이리스트를 찾을 수 없습니다. 삭제되었거나 비공개일 수 있습니다." : "이 플레이리스트는 비어 있습니다.";
-    else if (m.loc.kind === "library") empty = "플레이리스트가 없습니다. '새로 만들기'로 첫 플레이리스트를 만들어 보세요.";
+    else if (m.loc.kind === "library") empty = `플레이리스트가 없습니다. ${say("'새로 만들기'", "파일 메뉴의 '새로운 플레이리스트'")}로 첫 플레이리스트를 만들어 보세요.`;
   }
 
   const newEntry: Entry | null = showNew
@@ -808,8 +827,8 @@ export function ContentView({ cmd }: { cmd: Commands }) {
             top: marquee.y,
             width: marquee.w,
             height: marquee.h,
-            background: "rgba(0,120,215,.15)",
-            borderColor: "rgba(0,120,215,.85)",
+            background: "var(--marquee)",
+            borderColor: "var(--marquee-border)",
           }}
         />
       )}

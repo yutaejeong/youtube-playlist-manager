@@ -5,6 +5,7 @@ import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { openExplorerWindow } from "../shell/nav";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { qk, useAllItems, useMode, usePlaylistItems, usePlaylistMeta, usePlaylists } from "@/hooks/data";
+import { say } from "@/lib/keys";
 import type { BinEntry, Entry, Loc, Playlist, PlaylistItem, SortKey, SortState } from "@/lib/types";
 import {
   binAtom,
@@ -323,7 +324,7 @@ export function useExplorerModel(winId: WinId) {
 
   const locTitle =
     loc.kind === "home"
-      ? "홈"
+      ? say("홈", "최근 항목")
       : loc.kind === "library"
         ? "내 플레이리스트"
         : loc.kind === "recycle"
