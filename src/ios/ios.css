@@ -347,6 +347,10 @@ html[data-kb] .player:not([data-open]), .app:has(.toolbar) .player:not([data-ope
 .nui-toast__item > .nui-toast__close { position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; }
 .nui-toast__close > svg, .nui-toast__close > .nui-icon { display: none; }
 .nui-toast__action { position: relative; z-index: 1; }
+/* 휴대폰에서는 화면 폭을 채운다. 단추가 있는 알림은 사라진 뒤에도 잠깐 자리를 지켜, 두 번 누른 탭이 뒤의 단추로 가지 않게 한다 */
+@media (max-width: 599px) { .nui-toast { --nui-toast-width: 100%; } }
+.nui-toast__item[data-state=closing]:has(.nui-toast__action) { animation: toast-out .5s linear forwards; }
+@keyframes toast-out { 30%, to { opacity: 0; } }
 /* 진행 중인 작업은 닫지 않고 취소만 한다 */
 .nui-toast__item:has(.nui-toast__progress) > .nui-toast__close { display: none; }
 .kind-success { color: var(--green); } .kind-error { color: var(--red); } .kind-info { color: var(--label-2); }
