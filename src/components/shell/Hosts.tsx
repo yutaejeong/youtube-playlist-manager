@@ -1,256 +1,107 @@
 "use client";
 
-import {
-  ArrowRight16Regular,
-  Checkmark16Regular,
-  CheckmarkCircle20Filled,
-  ChevronRight16Regular,
-  Dismiss16Regular,
-  ErrorCircle20Filled,
-  Info20Filled,
-} from "@fluentui/react-icons";
+import { ArrowRight16Regular, CheckmarkCircle20Filled, Dismiss16Regular, ErrorCircle20Filled, Info20Filled } from "@fluentui/react-icons";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button, Menu, Progress, Toaster, useToast, type MenuEntry } from "os-native-ui";
+import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import {
-  dialogsAtom,
-  dragHintAtom,
-  menuAtom,
-  progressAtom,
-  toastsAtom,
-  type MenuItem,
-} from "@/store/atoms";
+import { dialogsAtom, dragHintAtom, menuAtom, progressAtom, toastsAtom, type DialogState, type MenuItem, type MenuState } from "@/store/atoms";
 import { AppIcon, FolderIcon } from "../icons";
-import { TASKBAR_H } from "./Window";
+import { DialogOpen } from "./Dialog";
 
 /* ───────────── 컨텍스트 메뉴 ───────────── */
 
-function MenuList({
-  items,
-  onDone,
-  style,
-  className = "",
-  quick,
-  minWidth,
-}: {
-  items: MenuItem[];
-  onDone: () => void;
-  style?: React.CSSProperties;
-  className?: string;
-  quick?: MenuItem[];
-  minWidth?: number;
-}) {
-  const [openSub, setOpenSub] = useState<number | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<React.CSSProperties>(style ?? {});
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || !style) return;
-    const r = el.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = document.querySelector("[data-taskbar]")?.getBoundingClientRect().top ?? window.innerHeight - TASKBAR_H;
-    let left = Number(style.left ?? 0);
-    let top = Number(style.top ?? 0);
-    if (left + r.width > vw - 4) left = Math.max(4, vw - r.width - 4);
-    if (top + r.height > vh - 4) top = Math.max(4, vh - r.height - 4);
-    setPos({ ...style, left, top });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const hasIcons = items.some((i) => i.icon || i.checked !== undefined);
-
-  return (
-    <div
-      ref={ref}
-      className={`menu ${className}`}
-      style={{ ...pos, minWidth }}
-      role="menu"
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {quick && quick.length > 0 && (
-        <>
-          <div className="flex items-center gap-1 px-1 pb-1 pt-0.5">
-            {quick.map((q, i) => (
-              <button
-                key={i}
-                className="icon-btn"
-                title={q.label}
-                aria-label={q.label}
-                disabled={q.disabled}
-                onClick={() => {
-                  onDone();
-                  q.onClick?.();
-                }}
-              >
-                {q.icon}
-              </button>
-            ))}
-          </div>
-          <div className="mx-[-4px] mb-1 h-px bg-[var(--stroke)]" />
-        </>
-      )}
-      {items.map((it, i) =>
-        it.divider ? (
-          <div key={i} className="mx-[-4px] my-1 h-px bg-[var(--stroke)]" />
-        ) : (
-          <div key={i} className="relative" onMouseEnter={() => setOpenSub(it.submenu ? i : null)}>
-            <button
-              role="menuitem"
-              className="menu-item"
-              disabled={it.disabled}
-              data-open={openSub === i}
-              style={it.danger ? { color: "var(--danger)" } : undefined}
-              onClick={() => {
-                if (it.submenu) {
-                  setOpenSub(i);
-                  return;
-                }
-                onDone();
-                it.onClick?.();
-              }}
-            >
-              {hasIcons && (
-                <span className="flex w-4 shrink-0 items-center justify-center text-fg">
-                  {it.checked ? <Checkmark16Regular /> : it.icon}
-                </span>
-              )}
-              <span className="flex-1 truncate">{it.label}</span>
-              {it.shortcut && <span className="ml-6 text-[12px] text-fg3">{it.shortcut}</span>}
-              {it.submenu && <ChevronRight16Regular className="ml-4 text-fg2" />}
-            </button>
-            {it.submenu && openSub === i && (
-              <SubMenu items={it.submenu} onDone={onDone} />
-            )}
-          </div>
-        ),
-      )}
-    </div>
+const entries = (items: MenuItem[]): MenuEntry[] =>
+  items.map((it) =>
+    it.divider
+      ? "separator"
+      : {
+          label: it.label,
+          icon: it.icon,
+          hint: it.shortcut,
+          tone: it.danger ? "danger" : undefined,
+          disabled: it.disabled,
+          checked: it.checked,
+          items: it.submenu && (entries(it.submenu) as MenuEntryItem["items"]),
+          onSelect: it.onClick,
+        },
   );
-}
-
-function SubMenu({ items, onDone }: { items: MenuItem[]; onDone: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [flip, setFlip] = useState(false);
-  useLayoutEffect(() => {
-    const r = ref.current?.getBoundingClientRect();
-    if (r && r.right > window.innerWidth - 4) setFlip(true);
-  }, []);
-  return (
-    <div ref={ref} className="absolute top-[-5px]" style={flip ? { right: "100%" } : { left: "100%" }}>
-      <MenuList items={items} onDone={onDone} className="!absolute !left-1 max-h-[60vh] overflow-auto scroll" />
-    </div>
-  );
-}
+type MenuEntryItem = Exclude<MenuEntry, "separator">;
 
 export function MenuHost() {
   const [menu, setMenu] = useAtom(menuAtom);
+  // 닫히는 애니메이션이 도는 동안에도 내용이 남아 있어야 한다
+  const last = useRef(menu);
+  if (menu) last.current = menu;
+  const m = last.current;
   useEffect(() => {
-    if (!menu) return;
-    const close = (e: Event) => {
-      const t = e.target as HTMLElement;
-      if (t?.closest?.(".menu")) return;
-      setMenu(null);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenu(null);
-    };
-    const t = setTimeout(() => {
-      window.addEventListener("pointerdown", close, true);
-      window.addEventListener("wheel", close, true);
-    });
-    window.addEventListener("keydown", key, true);
-    window.addEventListener("blur", () => setMenu(null), { once: true });
-    window.addEventListener("resize", () => setMenu(null), { once: true });
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("pointerdown", close, true);
-      window.removeEventListener("wheel", close, true);
-      window.removeEventListener("keydown", key, true);
-    };
-  }, [menu, setMenu]);
-  if (!menu) return null;
+    const close = () => setMenu(null);
+    window.addEventListener("blur", close);
+    return () => window.removeEventListener("blur", close);
+  }, [setMenu]);
+  // 좌표에 뜬 메뉴는 스크롤하면 닫힌다. 메뉴를 연 누르기가 항목을 고르며 목록을 움직이기도 해서, 그 scroll이 지나간 뒤에 연다
+  const [ready, setReady] = useState<MenuState | null>(null);
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setReady(menu))));
+    return () => cancelAnimationFrame(frame);
+  }, [menu]);
+  if (!m) return null;
   return (
-    <MenuList
-      key={`${menu.x},${menu.y}`}
-      items={menu.items}
-      quick={menu.quick}
-      minWidth={menu.minWidth}
-      style={{ left: menu.x, top: menu.y }}
-      onDone={() => setMenu(null)}
+    <Menu
+      key={`${m.x},${m.y}`}
+      open={!!menu && ready === menu}
+      onOpenChange={(open) => !open && setMenu(null)}
+      anchor={m}
+      label="메뉴"
+      items={entries(m.items)}
+      actions={m.quick?.map((q) => ({ label: q.label ?? "", icon: q.icon, disabled: q.disabled, onSelect: q.onClick }))}
+      actionLabels={false}
+      style={{ minWidth: m.minWidth }}
     />
   );
 }
 
 /* ───────────── 알림 ───────────── */
 
-export function ToastHost() {
+const toastKind = {
+  info: { tone: "accent", icon: <Info20Filled /> },
+  success: { tone: "success", icon: <CheckmarkCircle20Filled /> },
+  error: { tone: "danger", icon: <ErrorCircle20Filled /> },
+} as const;
+
+function ToastBridge() {
   const [toasts, setToasts] = useAtom(toastsAtom);
+  const { show } = useToast();
+  useEffect(() => {
+    if (!toasts.length) return;
+    // 보인 뒤로는 시간과 닫기를 os-native-ui가 맡는다
+    setToasts([]);
+    for (const t of toasts) {
+      show({
+        title: t.title,
+        description: t.message,
+        ...toastKind[t.kind ?? "info"],
+        action: t.action && { label: t.action.label, onSelect: t.action.run },
+        duration: t.ms ?? 6000,
+      });
+    }
+  }, [toasts, setToasts, show]);
+  return null;
+}
+
+export function ToastHost() {
   return (
-    <div
-      className="pointer-events-none fixed right-3 z-[950] flex w-[364px] max-w-[calc(100vw-24px)] flex-col gap-2"
-      style={{ bottom: "calc(var(--taskbar-h) + 12px)", right: "max(12px, var(--sar))" }}
-      aria-live="polite"
-    >
-      {toasts.map((t) => (
-        <div
-          key={t.id}
-          className="anim-toast acrylic pointer-events-auto rounded-[8px] p-3 pr-2"
-          style={{ background: "var(--menu)", boxShadow: "var(--shadow-menu)" }}
-        >
-          <div className="mb-2 flex items-center gap-2 text-[12px] text-fg2">
-            <AppIcon size={16} />
-            <span className="flex-1">YouTube 탐색기</span>
-            <button
-              className="icon-btn !h-6 !w-6"
-              aria-label="알림 닫기"
-              onClick={() => setToasts((l) => l.filter((x) => x.id !== t.id))}
-            >
-              <Dismiss16Regular />
-            </button>
-          </div>
-          <div className="flex gap-2.5 pr-2">
-            <span className="mt-[1px] shrink-0">
-              {t.kind === "error" ? (
-                <ErrorCircle20Filled className="text-danger" />
-              ) : t.kind === "success" ? (
-                <CheckmarkCircle20Filled className="text-success" />
-              ) : (
-                <Info20Filled className="text-accent" />
-              )}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-semibold leading-5">{t.title}</div>
-              {t.message && (
-                <div className="mt-1 whitespace-pre-line break-words text-[12.5px] leading-[18px] text-fg2">
-                  {t.message}
-                </div>
-              )}
-              {t.action && (
-                <button
-                  className="btn mt-3 w-full"
-                  onClick={() => {
-                    t.action!.run();
-                    setToasts((l) => l.filter((x) => x.id !== t.id));
-                  }}
-                >
-                  {t.action.label}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
+    <Toaster label="알림" closeLabel="알림 닫기">
+      <ToastBridge />
+    </Toaster>
   );
 }
 
 /* ───────────── 진행률 (파일 복사 대화 상자) ───────────── */
 
-export function ProgressHost() {
+export function useProgress() {
   const [p, setP] = useAtom(progressAtom);
   const [visible, setVisible] = useState(false);
-  const [expanded, setExpanded] = useState(true);
   useEffect(() => {
     if (!p) {
       setVisible(false);
@@ -264,6 +115,15 @@ export function ProgressHost() {
   const elapsed = (Date.now() - p.startedAt) / 1000;
   const rate = p.done / Math.max(elapsed, 0.1);
   const remainSec = rate > 0 ? Math.ceil((p.total - p.done) / rate) : null;
+  const cancel = () => setP((x) => (x ? { ...x, cancelled: true, detail: "취소하는 중..." } : x));
+  return { p, pct, remainSec, visible, cancel };
+}
+
+export function ProgressHost() {
+  const progress = useProgress();
+  const [expanded, setExpanded] = useState(true);
+  if (!progress) return null;
+  const { p, pct, remainSec, visible, cancel } = progress;
   return (
     <div className="fixed inset-0 z-[880]" style={{ cursor: "progress" }}>
       {visible && (
@@ -279,7 +139,7 @@ export function ProgressHost() {
             <button
               className="flex h-8 w-[46px] items-center justify-center hover:bg-[#c42b1c] hover:text-white"
               aria-label="취소"
-              onClick={() => setP((x) => (x ? { ...x, cancelled: true, detail: "취소하는 중..." } : x))}
+              onClick={cancel}
             >
               <Dismiss16Regular />
             </button>
@@ -302,12 +162,7 @@ export function ProgressHost() {
               ) : null}
             </div>
             <div className="mt-1 font-display text-[22px] font-semibold">{pct}% 완료</div>
-            <div className="relative mt-3 h-[3px] overflow-hidden rounded-full bg-[var(--stroke-2)]">
-              <div
-                className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
-                style={{ width: `${Math.max(pct, 2)}%`, background: p.cancelled ? "var(--warning)" : "var(--accent)" }}
-              />
-            </div>
+            <Progress className="mt-3" aria-label="작업 진행률" value={pct} tone={p.cancelled ? "warning" : "accent"} />
             {expanded && (
               <dl className="mt-4 grid grid-cols-[110px_1fr] gap-y-1 text-[12.5px]">
                 <dt className="text-fg2">이름:</dt>
@@ -319,16 +174,16 @@ export function ProgressHost() {
               </dl>
             )}
             <div className="mt-4 flex items-center justify-between">
-              <button className="tool text-fg2" onClick={() => setExpanded((v) => !v)}>
+              <Button variant="plain" onClick={() => setExpanded((v) => !v)}>
                 {expanded ? "간단히" : "자세히"}
-              </button>
-              <button
-                className="btn"
+              </Button>
+              <Button
+                className="min-w-[96px]"
                 disabled={p.cancelled}
-                onClick={() => setP((x) => (x ? { ...x, cancelled: true, detail: "취소하는 중..." } : x))}
+                onClick={cancel}
               >
                 취소
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -339,17 +194,24 @@ export function ProgressHost() {
 
 /* ───────────── 대화 상자 ───────────── */
 
+const DIALOG_EXIT_MS = 300;
+
 export function DialogHost() {
   const [dialogs, setDialogs] = useAtom(dialogsAtom);
+  // 닫힌 대화 상자는 사라지는 애니메이션이 끝날 때까지만 남는다
+  const [closing, setClosing] = useState<DialogState[]>([]);
   return (
     <>
-      {dialogs.map((d) => (
-        <div key={d.id}>
+      {[...closing, ...dialogs].map((d) => (
+        <DialogOpen.Provider key={d.id} value={!closing.includes(d)}>
           {d.render((v) => {
-            setDialogs((l) => l.filter((x) => x.id !== d.id));
             d.resolve(v);
+            if (closing.includes(d)) return;
+            setDialogs((l) => l.filter((x) => x.id !== d.id));
+            setClosing((l) => (l.includes(d) ? l : [...l, d]));
+            setTimeout(() => setClosing((l) => l.filter((x) => x !== d)), DIALOG_EXIT_MS);
           })}
-        </div>
+        </DialogOpen.Provider>
       ))}
     </>
   );

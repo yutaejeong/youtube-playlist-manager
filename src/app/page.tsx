@@ -18,6 +18,14 @@ export default function Page() {
         </svg>
         <span className="b-bar"><i /></span>
       </div>
+      <div className="b-macos">
+        <svg width="112" height="112" viewBox="0 0 48 48" aria-hidden>
+          <path d="M4 9a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#9a9aa0" />
+          <path d="M3 16a3 3 0 0 1 3-3h36a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#fff" />
+          <path d="M20 20v13l11-6.5z" fill="#000" />
+        </svg>
+        <span className="b-bar"><i /></span>
+      </div>
       <div className="b-windows">
         <svg width="112" height="112" viewBox="0 0 112 112" fill="#0a84e0" aria-hidden>
           <path d="M0 0h53v53H0zM59 0h53v53H59zM0 59h53v53H0zM59 59h53v53H59z" />

@@ -82,9 +82,7 @@ export function Player() {
             <Icon n={p.playing ? "pause" : "play"} size={36} />
           </button>
           <IconButton n="next" label="다음" onClick={p.next} disabled={!p.canNext} />
-          <button className="icon-btn r" aria-label="반복" aria-pressed={p.repeat} onClick={p.toggleRepeat}>
-            <Icon n="repeat" />
-          </button>
+          <IconButton n="repeat" label="반복" pressed={p.repeat} onClick={p.toggleRepeat} />
         </div>
       </div>
       <div className="queue">

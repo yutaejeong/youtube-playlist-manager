@@ -4,6 +4,7 @@ import { Home16Regular } from "@fluentui/react-icons";
 import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import { usePlaylists } from "@/hooks/data";
+import { say } from "@/lib/keys";
 import type { Loc } from "@/lib/types";
 import { explorerTabsAtom, playerAtom, sessionAtom, windowsAtom, type WinId } from "@/store/atoms";
 import { AppIcon, FolderIcon, PlayerAppIcon, RecycleBinIcon } from "../icons";
@@ -12,7 +13,7 @@ import { AppIcon, FolderIcon, PlayerAppIcon, RecycleBinIcon } from "../icons";
 export function useLocLabel(loc: Loc | undefined): { title: string; icon: ReactNode } {
   const { data: playlists } = usePlaylists();
   const session = useAtomValue(sessionAtom);
-  if (!loc || loc.kind === "home") return { title: "홈", icon: <Home16Regular className="shrink-0 text-accent" /> };
+  if (!loc || loc.kind === "home") return { title: say("홈", "최근 항목"), icon: <Home16Regular className="shrink-0 text-accent" /> };
   if (loc.kind === "recycle") return { title: "휴지통", icon: <RecycleBinIcon size={16} /> };
   if (loc.kind === "library") return { title: "내 플레이리스트", icon: <FolderIcon size={16} /> };
   const likes = loc.id === session?.user.likesPlaylistId;

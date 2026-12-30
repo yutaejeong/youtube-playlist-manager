@@ -15,9 +15,11 @@ import {
   Folder20Regular,
 } from "@fluentui/react-icons";
 import { useAtomValue } from "jotai";
+import { Progress } from "os-native-ui";
 import { useEffect, useState } from "react";
 import { useContextMenu } from "@/hooks/ui";
 import { formatDate, formatNumber } from "@/lib/format";
+import { say } from "@/lib/keys";
 import { getQuotaUsed, subscribeQuota } from "@/lib/quota";
 import type { Playlist } from "@/lib/types";
 import { recentAtom, sessionAtom } from "@/store/atoms";
@@ -54,14 +56,14 @@ function QuickTile({ p, cmd, pinned }: { p: Playlist; cmd: Commands; pinned: boo
         e.stopPropagation();
         menu.open(e, [
           { label: "열기", icon: <FolderOpen20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }) },
-          { label: "새 탭에서 열기", icon: <TabAdd20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newTab: true }) },
-      { label: "새 창에서 열기", icon: <WindowNew20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newWindow: true }) },
+          { label: say("새 탭에서 열기", "새로운 탭에서 열기"), icon: <TabAdd20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newTab: true }) },
+      { label: say("새 창에서 열기", "새로운 윈도우에서 열기"), icon: <WindowNew20Regular />, onClick: () => m.navigate({ kind: "playlist", id: p.id }, { newWindow: true }) },
           {
             label: "모두 재생",
             icon: <Play20Regular />,
             onClick: async () => cmd.play((await cmd.ops.ensureItems(p.id)).filter((i) => !i.unavailable), 0, p.title),
           },
-          ...(pinned ? [{ label: "즐겨찾기에서 제거", icon: <PinOff20Regular />, onClick: () => cmd.togglePin(p) }] : [{ label: "즐겨찾기에 고정", icon: <Pin12Filled />, onClick: () => cmd.togglePin(p) }]),
+          ...(pinned ? [{ label: say("즐겨찾기에서 제거", "사이드바에서 제거"), icon: <PinOff20Regular />, onClick: () => cmd.togglePin(p) }] : [{ label: say("즐겨찾기에 고정", "사이드바에 추가"), icon: <Pin12Filled />, onClick: () => cmd.togglePin(p) }]),
         ]);
       }}
       title={`${p.title} (두 번 클릭하여 열기)`}
@@ -86,12 +88,7 @@ function Stat({ icon, label, value, sub, bar }: { icon: React.ReactNode; label: 
         <span className="block text-[12px] text-fg2">{label}</span>
         <span className="block font-display text-[18px] font-semibold leading-6">{value}</span>
         {bar !== undefined && (
-          <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--stroke-2)]">
-            <span
-              className="block h-full rounded-full"
-              style={{ width: `${Math.min(100, bar * 100)}%`, background: bar > 0.9 ? "var(--danger)" : "var(--accent)" }}
-            />
-          </span>
+          <Progress className="mt-2" aria-label={label} max={1} value={bar} tone={bar > 0.9 ? "danger" : "accent"} />
         )}
         {sub && <span className="mt-1 block text-[11.5px] text-fg3">{sub}</span>}
       </span>
@@ -146,7 +143,7 @@ export function HomeView({ cmd }: { cmd: Commands }) {
           {m.likesPlaylist && !cmd.myPins.includes(m.likesPlaylist.id) && <QuickTile p={m.likesPlaylist} cmd={cmd} pinned={false} />}
         </div>
         {pinned.length === 0 && (
-          <div className="mt-2 px-2 text-[12px] text-fg3">자주 쓰는 플레이리스트를 마우스 오른쪽 버튼으로 클릭해 &apos;즐겨찾기에 고정&apos;하면 여기와 탐색 창에 표시됩니다.</div>
+          <div className="mt-2 px-2 text-[12px] text-fg3">{say("자주 쓰는 플레이리스트를 마우스 오른쪽 버튼으로 클릭해 '즐겨찾기에 고정'하면 여기와 탐색 창에 표시됩니다.", "자주 쓰는 플레이리스트를 사이드바에 추가하면 여기에도 표시됩니다.")}</div>
         )}
       </Section>
 

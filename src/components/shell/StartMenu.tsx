@@ -15,7 +15,8 @@ import {
   AddSquare24Regular,
 } from "@fluentui/react-icons";
 import { useAtom, useAtomValue, useStore } from "jotai";
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { Button, IconButton, SearchField } from "os-native-ui";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties } from "react";
 import { usePlaylists } from "@/hooks/data";
 import { useContextMenu, useDialog } from "@/hooks/ui";
 import { formatDate } from "@/lib/format";
@@ -34,11 +35,7 @@ function IosInstallDialog({ close }: { close: () => void }) {
       // eslint-disable-next-line @next/next/no-img-element
       icon={<img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-[10px]" />}
       onClose={close}
-      footer={
-        <button className="btn btn-accent" onClick={close}>
-          확인
-        </button>
-      }
+      actions={[{ role: "confirm", label: "확인" }]}
     >
       <p className="text-fg2">Safari에서 홈 화면에 추가하면 주소 표시줄 없이 앱처럼 전체 화면으로 실행됩니다.</p>
       <ol className="mt-4 space-y-3 text-[13.5px]">
@@ -101,7 +98,7 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
     setTimeout(() => input.current?.focus(), 30);
     const close = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
-      if (panel.current?.contains(t) || t.closest("[data-start-button]") || t.closest(".menu")) return;
+      if (panel.current?.contains(t) || t.closest("[data-start-button]") || t.closest(".nui-menu")) return;
       setOpen(false);
     };
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -162,24 +159,23 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
       aria-label="시작 메뉴"
     >
       <div className="px-8 pt-8">
-        <div className="relative">
-          <Search16Regular className="absolute left-3 top-1/2 -translate-y-1/2 text-fg2" />
-          <input
-            ref={input}
-            className="input !h-9 !rounded-full !pl-9"
-            placeholder="플레이리스트 검색"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              e.stopPropagation();
-              if (e.key === "Enter" && q.trim()) {
-                if (results[0]) navigateExplorer(store, { kind: "playlist", id: results[0].id });
-                else navigateExplorer(store, { kind: "library" }, { search: q.trim() });
-                done();
-              }
-            }}
-          />
-        </div>
+        <SearchField
+          ref={input}
+          style={{ "--nui-search-field-height": "36px", "--nui-search-field-radius": "18px", "--nui-search-field-icon-order": -1, "--nui-search-field-icon-size": "16px" } as CSSProperties}
+          label="플레이리스트 검색"
+          clearLabel="검색 지우기"
+          placeholder="플레이리스트 검색"
+          value={q}
+          onValueChange={setQ}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter" && q.trim()) {
+              if (results[0]) navigateExplorer(store, { kind: "playlist", id: results[0].id });
+              else navigateExplorer(store, { kind: "library" }, { search: q.trim() });
+              done();
+            }
+          }}
+        />
       </div>
 
       <div className="scroll min-h-0 flex-1 px-8 py-6">
@@ -293,9 +289,8 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
             <span className="hidden sm:inline">앱 설치</span>
           </button>
         )}
-        <button
-          className="icon-btn"
-          aria-label="전원"
+        <IconButton
+          label="전원"
           title="전원"
           onClick={(e) =>
             menu.open({ clientX: e.clientX - 160, clientY: e.clientY - 110 }, [
@@ -305,7 +300,7 @@ export const StartMenu = forwardRef<StartMenuHandle, { onSignOut: () => void; on
           }
         >
           <Power20Regular />
-        </button>
+        </IconButton>
       </div>
     </div>
   );

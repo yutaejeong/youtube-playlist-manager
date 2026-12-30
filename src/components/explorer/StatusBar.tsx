@@ -1,6 +1,7 @@
 "use client";
 
 import { Grid16Regular, TextBulletListLtr16Regular } from "@fluentui/react-icons";
+import { Progress } from "os-native-ui";
 import { formatNumber, formatTotalDuration } from "@/lib/format";
 import { useQuota } from "./HomeView";
 import { useExplorer } from "./model";
@@ -47,9 +48,7 @@ export function StatusBar() {
       {m.mode === "demo" && <span className="chip !bg-[var(--accent-soft)] !text-accent">데모 모드</span>}
       <span className="hidden items-center gap-1.5 sm:flex" title={`오늘 사용한 API 할당량: ${formatNumber(used)} / ${formatNumber(quota)} 단위`}>
         할당량
-        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--stroke-2)]">
-          <span className="block h-full rounded-full" style={{ width: `${remainPct * 100}%`, background: remainPct < 0.1 ? "var(--danger)" : "var(--accent)" }} />
-        </span>
+        <Progress className="!w-16" aria-label="남은 할당량" max={1} value={remainPct} tone={remainPct < 0.1 ? "danger" : "accent"} />
         {formatNumber(Math.max(0, quota - used))}
       </span>
       <span className="flex items-center">

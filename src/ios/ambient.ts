@@ -70,7 +70,7 @@ export function syncEdges(dim: number) {
   if (boot && boot.dataset.done === undefined) return; // 부팅 중에는 boot.ts의 배경색 그대로
   const pages = document.querySelectorAll(".tab[data-active] .page:not([data-state=exit]) > .screen");
   const el = document.querySelector(".player[data-open]") ?? pages[pages.length - 1] ?? root;
-  const sheet = document.querySelector(".layer:not([data-closing]) .sheet[data-tall]");
+  const sheet = document.querySelector(".nui-sheet[data-size=large][data-state=open]");
   const mix = (c: string) => (dim ? `color-mix(in srgb, ${c}, #000 ${dim}%)` : c);
   const top = mix(css(el, "--amb"));
   const bottom = sheet ? css(sheet, "--bg") : mix(css(root, "--bg"));

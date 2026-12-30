@@ -1,7 +1,9 @@
 "use client";
 
 import { useAtom, useAtomValue, useStore } from "jotai";
+import { Button, List, ListItem, Progress } from "os-native-ui";
 import { useRef, type ComponentType, type ReactNode, type RefObject } from "react";
+import { SwitchItem } from "@/components/Native";
 import { useInstall } from "@/hooks/install";
 import { GOOGLE_CLIENT_ID } from "@/lib/auth";
 import { friendlyError } from "@/lib/backend/types";
@@ -17,7 +19,7 @@ import { navAtom, useNav } from "@/mobile/nav";
 import { Thumb } from "@/mobile/Thumb";
 import { sessionAtom, settingsAtom, type Mode } from "@/store/atoms";
 import { Icon } from "./icons";
-import { Empty, Loading, Screen, Spinner } from "./Screen";
+import { Empty, Loading, Screen } from "./Screen";
 import { isSplit, layoutAtom, queryAtom } from "./state";
 
 function usePlaylistPress(p: Playlist, onOpen: () => void) {
@@ -60,17 +62,18 @@ function Card({ p }: { p: Playlist }) {
 function Quota() {
   const q = useQuota();
   return (
-    <div className="cell col">
-      <span className="cell-line">
-        <span>오늘의 API 할당량</span>
-        <small>
-          {formatNumber(q.used)} / {formatNumber(q.total)}
-        </small>
-      </span>
-      <span className="meter" role="progressbar" aria-valuenow={Math.round(q.ratio * 100)} aria-label="API 할당량 사용률">
-        <i style={{ width: `${Math.max(2, q.ratio * 100)}%` }} />
-      </span>
-    </div>
+    <ListItem
+      className="quota"
+      label={
+        <span className="cell-line">
+          <span>오늘의 API 할당량</span>
+          <small>
+            {formatNumber(q.used)} / {formatNumber(q.total)}
+          </small>
+        </span>
+      }
+      description={<Progress aria-label="API 할당량 사용률" max={1} value={q.ratio} />}
+    />
   );
 }
 
@@ -81,9 +84,9 @@ function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
       title="불러올 수 없음"
       text={friendlyError(error)}
       action={
-        <button className="btn gray" onClick={retry}>
+        <Button onClick={retry}>
           다시 시도
-        </button>
+        </Button>
       }
     />
   );
@@ -124,15 +127,10 @@ export function HomeScreen() {
             </>
           )}
           <h2 className="section">관리</h2>
-          <div className="group">
+          <List variant="secondary">
             <Quota />
-            <button className="cell" onClick={() => nav.push({ kind: "recycle" })}>
-              <IconTile n="trash" c="#8e8e93" />
-              <span>휴지통</span>
-              <small>{lib.bin.length || ""}</small>
-              <Icon n="chevron" size={15} className="chev" />
-            </button>
-          </div>
+            <ListItem leading={<IconTile n="trash" c="#8e8e93" />} label="휴지통" value={lib.bin.length || undefined} navigates onClick={() => nav.push({ kind: "recycle" })} />
+          </List>
         </>
       )}
     </Screen>
@@ -168,14 +166,9 @@ export function LibraryScreen() {
             ))}
           </div>
           {!lib.playlists.length && <Empty icon="library" title="플레이리스트 없음" text="오른쪽 위 추가 버튼으로 만들어 보세요." />}
-          <div className="group">
-            <button className="cell" onClick={() => (split ? nav.show("library", { kind: "recycle" }) : nav.push({ kind: "recycle" }))}>
-              <IconTile n="trash" c="#8e8e93" />
-              <span>휴지통</span>
-              <small>{lib.bin.length || ""}</small>
-              <Icon n="chevron" size={15} className="chev" />
-            </button>
-          </div>
+          <List variant="secondary">
+            <ListItem leading={<IconTile n="trash" c="#8e8e93" />} label="휴지통" value={lib.bin.length || undefined} navigates onClick={() => (split ? nav.show("library", { kind: "recycle" }) : nav.push({ kind: "recycle" }))} />
+          </List>
         </>
       )}
     </Screen>
@@ -252,9 +245,9 @@ export function RecycleScreen({ pane }: { pane?: boolean }) {
                 {b.kind === "video" ? b.fromTitle : `플레이리스트 · ${b.items.length}개`} · {formatDateShort(b.deletedAt)}
               </span>
             </span>
-            <button className="btn gray small" onClick={() => act.restore([b])}>
+            <Button size="small" onClick={() => act.restore([b])}>
               복원
-            </button>
+            </Button>
           </div>
         ))}
       </div>
@@ -270,15 +263,6 @@ function IconTile({ n, c }: { n: IconName; c: string }) {
   );
 }
 
-function Group({ children, note }: { children: ReactNode; note?: string }) {
-  return (
-    <>
-      <div className="group">{children}</div>
-      {note && <p className="note">{note}</p>}
-    </>
-  );
-}
-
 const THEMES = { system: "자동", light: "라이트", dark: "다크" } as const;
 
 export function SettingsScreen({ onSignOut }: { onSignOut: () => void }) {
@@ -289,62 +273,44 @@ export function SettingsScreen({ onSignOut }: { onSignOut: () => void }) {
   const install = useInstall();
   return (
     <Screen title="설정">
-      <Group>
-        <div className="cell account">
-          {session?.user.avatar ? <Thumb src={session.user.avatar} className="avatar" /> : <Icon n="user" size={52} />}
-          <span className="row-text">
-            <b>{session?.user.name}</b>
-            <small>{session?.mode === "demo" ? "데모 모드" : "Google 계정으로 로그인됨"}</small>
-          </span>
-        </div>
-      </Group>
-      <Group>
-        <button
-          className="cell"
+      <List variant="secondary">
+        <ListItem
+          className="account"
+          leading={session?.user.avatar ? <Thumb src={session.user.avatar} className="avatar" /> : <span><Icon n="user" size={52} /></span>}
+          label={session?.user.name}
+          description={session?.mode === "demo" ? "데모 모드" : "Google 계정으로 로그인됨"}
+        />
+      </List>
+      <List variant="secondary">
+        <ListItem
+          leading={<IconTile n="theme" c="#5856d6" />}
+          label="화면 모드"
+          value={
+            <span className="value">
+              {THEMES[settings.theme]} <Icon n="sort" size={13} />
+            </span>
+          }
           onClick={(e) =>
             act.menu(
               e.currentTarget.lastElementChild,
               (Object.keys(THEMES) as (keyof typeof THEMES)[]).map((t) => ({ label: THEMES[t], checked: settings.theme === t, run: () => set({ theme: t }) })),
             )
           }
-        >
-          <IconTile n="theme" c="#5856d6" />
-          <span>화면 모드</span>
-          <small className="value">
-            {THEMES[settings.theme]} <Icon n="sort" size={13} />
-          </small>
-        </button>
-        <label className="cell">
-          <IconTile n="trash" c="#ff3b30" />
-          <span>삭제 전 확인</span>
-          <input type="checkbox" role="switch" className="switch" checked={settings.confirmDelete} onChange={(e) => set({ confirmDelete: e.target.checked })} />
-        </label>
-      </Group>
-      <Group note="YouTube Data API는 태평양 시간 자정에 초기화됩니다.">
+        />
+        <SwitchItem leading={<IconTile n="trash" c="#ff3b30" />} label="삭제 전 확인" value={settings.confirmDelete} onChange={(v) => set({ confirmDelete: v })} />
+      </List>
+      <List variant="secondary" description="YouTube Data API는 태평양 시간 자정에 초기화됩니다.">
         <Quota />
-      </Group>
+      </List>
       {(install.available || session?.mode === "demo") && (
-        <Group>
-          {install.available && (
-            <button className="cell" onClick={() => void ask(store, { type: "install" })}>
-              <IconTile n="install" c="#007aff" />
-              <span>홈 화면에 추가</span>
-              <Icon n="chevron" size={15} className="chev" />
-            </button>
-          )}
-          {session?.mode === "demo" && (
-            <button className="cell" onClick={() => void act.resetDemo()}>
-              <IconTile n="restore" c="#ff9500" />
-              <span>데모 데이터 초기화</span>
-            </button>
-          )}
-        </Group>
+        <List variant="secondary">
+          {install.available && <ListItem leading={<IconTile n="install" c="#007aff" />} label="홈 화면에 추가" navigates onClick={() => void ask(store, { type: "install" })} />}
+          {session?.mode === "demo" && <ListItem leading={<IconTile n="restore" c="#ff9500" />} label="데모 데이터 초기화" onClick={() => void act.resetDemo()} />}
+        </List>
       )}
-      <Group note="YouTube 탐색기는 YouTube 또는 Google과 관련 없는 개인 프로젝트입니다.">
-        <button className="cell center danger" onClick={onSignOut}>
-          로그아웃
-        </button>
-      </Group>
+      <List variant="secondary" description="YouTube 탐색기는 YouTube 또는 Google과 관련 없는 개인 프로젝트입니다.">
+        <ListItem className="center" tone="danger" label="로그아웃" onClick={onSignOut} />
+      </List>
     </Screen>
   );
 }
@@ -377,13 +343,12 @@ export function SignInScreen({ busy, error, signIn }: { busy: boolean; error: st
             {error}
           </p>
         )}
-        <button className="btn tint big" disabled={busy || !GOOGLE_CLIENT_ID} onClick={() => signIn("google")}>
-          {busy ? <Spinner /> : <GoogleG />}
+        <Button variant="primary" size="large" icon={<GoogleG />} loading={busy} disabled={!GOOGLE_CLIENT_ID} onClick={() => signIn("google")}>
           Google 계정으로 로그인
-        </button>
-        <button className="btn gray big" disabled={busy} onClick={() => signIn("demo")}>
+        </Button>
+        <Button size="large" disabled={busy} onClick={() => signIn("demo")}>
           로그인 없이 둘러보기
-        </button>
+        </Button>
       </div>
     </div>
   );

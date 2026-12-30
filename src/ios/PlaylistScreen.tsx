@@ -1,138 +1,79 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Button, ListItem } from "os-native-ui";
+import { memo } from "react";
 import { friendlyError } from "@/lib/backend/types";
 import { formatTotalDuration, privacyLabel } from "@/lib/format";
 import type { PlaylistItem } from "@/lib/types";
-import { useDrag, useLongPress } from "@/mobile/gestures";
+import { useLongPress } from "@/mobile/gestures";
 import { useNav } from "@/mobile/nav";
 import { Thumb } from "@/mobile/Thumb";
 import { usePlaylistPage } from "@/mobile/usePlaylistPage";
+import { useRows, VideoList, type VideoRowProps } from "@/mobile/VideoList";
 import { Icon } from "./icons";
 import { Empty, Loading, Screen, type BarItem } from "./Screen";
 
-type Page = ReturnType<typeof usePlaylistPage>;
-const ACTIONS_W = 148;
 
-function VideoRow({ it, i, p }: { it: PlaylistItem; i: number; p: Page }) {
-  const box = useRef<HTMLDivElement>(null);
-  const front = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const editing = !!p.sel;
-  const checked = !!p.sel?.has(it.id);
-  const place = (x: number) => {
-    front.current!.style.transform = x ? `translateX(${x}px)` : "";
-    box.current!.style.setProperty("--w", `${-x}px`);
-  };
-  const shut = () => {
-    setOpen(false);
-    if (front.current) place(0);
-  };
+/** 긴 목록에서 고른 행만 다시 그리도록, 그리는 데 쓰는 값은 따로 받고 나머지는 누를 때 page에서 읽는다 */
+const VideoRow = memo(function VideoRow({ it, i, page, selecting, checked, swipe }: VideoRowProps) {
   const items = () =>
-    p.act.videoMenu(it, {
-      readOnly: p.readOnly,
-      playlistTitle: p.playlist?.title,
-      reorder: p.canReorder,
-      count: p.items.length,
-      play: () => p.playAt(i),
-      select: () => p.startSelect(it.id),
+    page.current.act.videoMenu(it, {
+      readOnly: page.current.readOnly,
+      playlistTitle: page.current.playlist?.title,
+      reorder: page.current.canReorder,
+      count: page.current.items.length,
+      play: () => page.current.playAt(i),
+      select: () => page.current.startSelect(it.id),
     });
-  const press = useLongPress(
-    (el) => !editing && !open && p.act.menu(el, items(), { title: it.title, subtitle: it.channelTitle, thumb: it.thumbnail, preview: true }),
-    () => (open ? shut() : editing ? p.toggle(it.id) : it.unavailable ? undefined : p.playAt(i)),
+  const { onClick, ...press } = useLongPress(
+    (el) => !selecting && page.current.act.menu(el.closest("li"), items(), { title: it.title, subtitle: it.channelTitle, thumb: it.thumbnail, preview: true }),
+    () => (selecting ? page.current.toggle(it.id) : it.unavailable ? undefined : page.current.playAt(i)),
   );
-  // 왼쪽으로 밀면 버튼이 나오고, 끝까지 밀면 바로 삭제
-  useDrag(box, {
-    axis: "x",
-    enabled: !p.readOnly && !editing,
-    begin: (_, { dx }) => {
-      if (!open && dx > 0) return false;
-      box.current!.dataset.moving = "";
-      return true;
-    },
-    move: ({ dx }) => {
-      const x = Math.min(0, dx + (open ? -ACTIONS_W : 0));
-      place(x);
-      box.current!.toggleAttribute("data-full", -x > box.current!.offsetWidth * 0.6);
-    },
-    end: ({ dx, vx }) => {
-      const el = box.current!;
-      delete el.dataset.moving;
-      const x = dx + (open ? -ACTIONS_W : 0);
-      if (-x > el.offsetWidth * 0.6) {
-        place(-el.offsetWidth);
-        void p.act.removeVideos([it]).finally(() => {
-          box.current?.removeAttribute("data-full");
-          shut();
-        });
-        return;
-      }
-      const show = vx < -0.3 || (vx < 0.3 && -x > ACTIONS_W / 2);
-      setOpen(show);
-      place(show ? -ACTIONS_W : 0);
-    },
-  });
+  // 고르기는 패키지의 checked 대신 같은 단추에 표시만 더한다. checked는 행을 새로 만들어 긴 목록에서 시작이 늦다
   return (
-    <div ref={box} className="swipe" data-row data-open-row={open || undefined}>
-      <span className="swipe-actions" aria-hidden={!open}>
-        <button
-          tabIndex={open ? 0 : -1}
-          onClick={() => {
-            shut();
-            void p.act.sendTo([it], "move");
-          }}
-        >
-          <Icon n="folder" size={22} />
-        </button>
-        <button
-          className="del"
-          aria-label="삭제"
-          tabIndex={open ? 0 : -1}
-          onClick={() => {
-            shut();
-            void p.act.removeVideos([it]);
-          }}
-        >
-          <Icon n="trash" size={22} />
-        </button>
-      </span>
-      <div ref={front} className="row" role={editing ? "checkbox" : "button"} aria-checked={editing ? checked : undefined} tabIndex={0} {...press}>
-        {editing && (
-          <span className="check" data-on={checked || undefined}>
-            <Icon n={checked ? "checked" : "circle"} size={26} />
-          </span>
-        )}
-        <Thumb src={it.thumbnail} duration={it.durationSec} off={it.unavailable} />
-        <span className="row-text">
-          <span className="row-title two">{it.title}</span>
-          <span className="row-sub">{it.unavailable ? "볼 수 없는 동영상" : it.channelTitle}</span>
-        </span>
-        {editing ? (
-          p.canReorder && (
-            <span className="handle" aria-label="순서 바꾸기" {...p.handle(i)} onClick={(e) => e.stopPropagation()}>
-              <Icon n="drag" size={22} />
+    <ListItem
+      className="video"
+      leading={
+        <>
+          {selecting && (
+            <span className="check" data-on={checked || undefined}>
+              <Icon n={checked ? "checked" : "circle"} size={26} />
             </span>
-          )
-        ) : (
-          <button
-            className="more"
-            data-nolong
-            aria-label={`${it.title} 메뉴`}
-            onClick={(e) => {
-              e.stopPropagation();
-              p.act.menu(e.currentTarget, items());
-            }}
-          >
+          )}
+          <Thumb src={it.thumbnail} duration={it.durationSec} off={it.unavailable} />
+        </>
+      }
+      label={<span className="row-title two">{it.title}</span>}
+      description={<span className="row-sub">{it.unavailable ? "볼 수 없는 동영상" : it.channelTitle}</span>}
+      actionProps={selecting ? { ...press, role: "checkbox", "aria-checked": checked } : press}
+      onClick={onClick}
+      // 왼쪽으로 밀면 버튼이 나오고, 끝까지 밀면 바로 삭제
+      swipe={
+        !swipe
+          ? undefined
+          : {
+              end: {
+                actions: [
+                  { label: "삭제", icon: <Icon n="trash" size={22} />, tone: "danger", onSelect: () => void page.current.act.removeVideos([it]) },
+                  { label: "이동", icon: <Icon n="folder" size={22} />, tone: "accent", onSelect: () => void page.current.act.sendTo([it], "move") },
+                ],
+              },
+            }
+      }
+      trailing={
+        !selecting && (
+          <button className="more" aria-label={`${it.title} 메뉴`} onClick={(e) => page.current.act.menu(e.currentTarget, items())}>
             <Icon n="more" size={20} />
           </button>
-        )}
-      </div>
-    </div>
+        )
+      }
+    />
   );
-}
+});
 
 export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
   const p = usePlaylistPage(id);
+  const rows = useRows(p);
   const nav = useNav();
   const pl = p.playlist;
   const back = pane ? undefined : nav.pop;
@@ -146,9 +87,9 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
           title="불러올 수 없음"
           text={p.error ? friendlyError(p.error) : "플레이리스트가 삭제되었거나 볼 수 있는 권한이 없습니다."}
           action={
-            <button className="btn gray" onClick={p.retry}>
+            <Button onClick={p.retry}>
               다시 시도
-            </button>
+            </Button>
           }
         />
       </Screen>
@@ -205,12 +146,12 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
             </p>
             {pl.description && <p>{pl.description}</p>}
             <div className="hero-actions">
-              <button className="btn soft big" disabled={!p.items.length} onClick={() => p.playAt(0)}>
-                <Icon n="play" size={18} /> 재생
-              </button>
-              <button className="btn soft big" disabled={!p.items.length} onClick={() => void p.act.playPlaylist(pl, true)}>
-                <Icon n="shuffle" size={18} /> 셔플
-              </button>
+              <Button tone="accent" size="large" icon={<Icon n="play" size={18} />} disabled={!p.items.length} onClick={() => p.playAt(0)}>
+                재생
+              </Button>
+              <Button tone="accent" size="large" icon={<Icon n="shuffle" size={18} />} disabled={!p.items.length} onClick={() => void p.act.playPlaylist(pl, true)}>
+                셔플
+              </Button>
             </div>
           </div>
         </section>
@@ -227,11 +168,11 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
               {!p.sel && <button onClick={() => p.startSelect()}>편집</button>}
             </div>
           )}
-          <div className="list" data-editing={!!p.sel || undefined}>
+          <VideoList onMove={p.sel && p.canReorder ? p.move : undefined}>
             {p.items.map((it, i) => (
-              <VideoRow key={it.id} it={it} i={i} p={p} />
+              <VideoRow key={it.id} it={it} i={i} {...rows} checked={!!p.sel?.has(it.id)} />
             ))}
-          </div>
+          </VideoList>
         </>
       ) : (
         <Empty
@@ -240,9 +181,9 @@ export function PlaylistScreen({ id, pane }: { id: string; pane?: boolean }) {
           text="YouTube 링크를 붙여넣어 동영상을 추가하세요."
           action={
             pl && !p.readOnly ? (
-              <button className="btn gray" onClick={() => void p.act.addByUrl(pl)}>
+              <Button onClick={() => void p.act.addByUrl(pl)}>
                 URL로 추가
-              </button>
+              </Button>
             ) : undefined
           }
         />

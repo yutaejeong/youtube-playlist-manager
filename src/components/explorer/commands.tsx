@@ -65,6 +65,7 @@ import {
   VideoPropertiesDialog,
 } from "./dialogs";
 import { useExplorer, type ExplorerModel } from "./model";
+import { isMac, say } from "@/lib/keys";
 import { QUOTA_COST } from "@/lib/quota";
 
 let lastSystemClipboardText = "";
@@ -213,7 +214,7 @@ export function useCommands() {
         const sourceId = m.selectedVideos[0].playlistId;
         setClipboard({ mode, kind: "videos", items: m.selectedVideos, sourceId });
         writeSystemClipboard(linksFor(m.selected.filter((e) => e.kind === "video")));
-        ops.toast({ title: `${m.selectedVideos.length}개 항목을 ${mode === "cut" ? "잘라냈습니다" : "복사했습니다"}.`, message: "붙여넣을 플레이리스트에서 Ctrl+V를 누르세요.", kind: "info" }, 3000);
+        ops.toast({ title: `${m.selectedVideos.length}개 항목을 ${mode === "cut" ? "잘라냈습니다" : "복사했습니다"}.`, message: say("붙여넣을 플레이리스트에서 Ctrl+V를 누르세요.", "붙여넣을 플레이리스트에서 ⌘V를 누르세요."), kind: "info" }, 3000);
       } else if (m.selectedPlaylists.length) {
         if (mode === "cut") {
           ops.toast({ title: "플레이리스트는 잘라낼 수 없습니다. 복사 후 붙여넣으면 사본이나 병합이 됩니다.", kind: "info" });
@@ -255,7 +256,7 @@ export function useCommands() {
   );
 
   const pasteInto = useCallback(
-    async (targetId?: string, pastedText?: string) => {
+    async (targetId?: string, pastedText?: string, how = clipboard?.mode) => {
       const tid = targetId ?? (m.loc.kind === "playlist" ? m.loc.id : undefined);
       const targetRO = tid ? (tid === m.likesId || (m.current?.id === tid && m.current.readOnly)) : false;
 
@@ -302,7 +303,7 @@ export function useCommands() {
         return;
       }
       if (targetRO) return void ops.toast({ title: "읽기 전용 플레이리스트에는 붙여넣을 수 없습니다.", kind: "error" });
-      if (clipboard.mode === "cut") {
+      if (how === "cut") {
         if (clipboard.sourceId === tid) return;
         const ok = await putVideos(tid, clipboard.items, "move");
         if (ok) setClipboard(null);
@@ -521,7 +522,7 @@ export function useCommands() {
     m.setSelection(keys);
     ops.toast({
       title: keys.length ? `중복된 동영상 ${keys.length}개를 선택했습니다.` : "중복된 동영상이 없습니다.",
-      message: keys.length ? "처음 나오는 항목은 남기고 나중에 추가된 중복만 선택했습니다. Delete 키로 정리하세요." : undefined,
+      message: keys.length ? "처음 나오는 항목은 남기고 나중에 추가된 중복만 선택했습니다. " + say("Delete 키로 정리하세요.", "⌘⌫로 정리하세요.") : undefined,
       kind: keys.length ? "success" : "info",
     });
   }, [m, ops]);
@@ -639,7 +640,7 @@ export function useCommands() {
         title="휴지통 비우기"
         message={`휴지통의 ${m.bin.length}개 항목 기록을 모두 지우시겠습니까?\n비운 뒤에는 복원할 수 없습니다.`}
         okLabel="비우기"
-        danger
+        danger={!isMac()} // macOS에서는 사용자가 고른 비우기를 보통 단추로 둔다
         close={close}
       />
     ));
@@ -678,7 +679,7 @@ export function useCommands() {
               { label: "내림차순", checked: m.sort.dir === "desc", onClick: () => m.setSort({ ...m.sort, dir: "desc" }) },
             ],
           },
-          { label: "새로 고침", icon: <ArrowClockwise20Regular />, shortcut: "F5", onClick: m.refresh },
+          { label: "새로 고침", icon: <ArrowClockwise20Regular />, shortcut: say("F5", ""), onClick: m.refresh },
           { divider: true },
         ];
         if (m.loc.kind === "recycle") {
@@ -688,18 +689,18 @@ export function useCommands() {
           );
           return { items };
         }
-        items.push({ label: "붙여넣기", icon: <ClipboardPaste20Regular />, shortcut: "Ctrl+V", disabled: !canPaste, onClick: () => pasteInto() });
-        items.push({ label: "실행 취소", icon: <ArrowUndo20Regular />, shortcut: "Ctrl+Z", onClick: () => ops.undo() });
+        items.push({ label: "붙여넣기", icon: <ClipboardPaste20Regular />, shortcut: say("Ctrl+V", "⌘V"), disabled: !canPaste, onClick: () => pasteInto() });
+        items.push({ label: "실행 취소", icon: <ArrowUndo20Regular />, shortcut: say("Ctrl+Z", "⌘Z"), onClick: () => ops.undo() });
         items.push({ divider: true });
         if (m.loc.kind === "library" || m.loc.kind === "home")
-          items.push({ label: "새 플레이리스트", icon: <FolderAdd20Regular />, shortcut: "Ctrl+Shift+N", onClick: newPlaylist });
+          items.push({ label: say("새 플레이리스트", "새로운 플레이리스트"), icon: <FolderAdd20Regular />, shortcut: say("Ctrl+Shift+N", "⌥⌘N"), onClick: newPlaylist });
         if (m.loc.kind === "playlist" && !m.readOnly) {
           items.push({ label: "URL로 동영상 추가", icon: <Link20Regular />, onClick: addByUrl });
         }
         if (m.loc.kind === "playlist" && m.items?.length) {
           items.push({ label: "모두 재생", icon: <Play20Regular />, onClick: () => play(m.items!.filter((i) => !i.unavailable), 0, m.current?.title) });
         }
-        if (m.current) items.push({ label: "속성", icon: <Info20Regular />, shortcut: "Alt+Enter", onClick: () => properties() });
+        if (m.current) items.push({ label: say("속성", "정보 가져오기"), icon: <Info20Regular />, shortcut: say("Alt+Enter", "⌘I"), onClick: () => properties() });
         return { items };
       }
 
@@ -721,12 +722,12 @@ export function useCommands() {
           { label: "복사", icon: <Copy20Regular />, onClick: () => copyCut("copy") },
           { label: "이름 바꾸기", icon: <Rename20Regular />, disabled: p.readOnly || multi, onClick: rename },
           { label: "공유 (링크 복사)", icon: <Share20Regular />, onClick: () => share() },
-          { label: "삭제", icon: <Delete20Regular />, disabled: p.readOnly, onClick: () => remove(false) },
+          { label: say("삭제", "휴지통으로 이동"), icon: <Delete20Regular />, disabled: p.readOnly, onClick: () => remove(false) },
         ];
         const items: MenuItem[] = [
-          { label: "열기", icon: <FolderOpen20Regular />, shortcut: "Enter", onClick: () => open(entry) },
-          { label: "새 탭에서 열기", icon: <TabAdd20Regular />, onClick: () => open(entry, { newTab: true }) },
-          { label: "새 창에서 열기", icon: <WindowNew20Regular />, onClick: () => open(entry, { newWindow: true }) },
+          { label: "열기", icon: <FolderOpen20Regular />, shortcut: say("Enter", "⌘O"), onClick: () => open(entry) },
+          { label: say("새 탭에서 열기", "새로운 탭에서 열기"), icon: <TabAdd20Regular />, onClick: () => open(entry, { newTab: true }) },
+          { label: say("새 창에서 열기", "새로운 윈도우에서 열기"), icon: <WindowNew20Regular />, onClick: () => open(entry, { newWindow: true }) },
           {
             label: "모두 재생",
             icon: <Play20Regular />,
@@ -734,10 +735,10 @@ export function useCommands() {
           },
           { label: "YouTube에서 열기", icon: <Open20Regular />, onClick: () => openInYouTube([entry]) },
           { divider: true },
-          { label: pinned ? "즐겨찾기에서 제거" : "즐겨찾기에 고정", icon: pinned ? <PinOff20Regular /> : <Pin20Regular />, onClick: () => togglePin(p) },
+          { label: pinned ? say("즐겨찾기에서 제거", "사이드바에서 제거") : say("즐겨찾기에 고정", "사이드바에 추가"), icon: pinned ? <PinOff20Regular /> : <Pin20Regular />, onClick: () => togglePin(p) },
           { label: "붙여넣기", icon: <ClipboardPaste20Regular />, disabled: p.readOnly || !clipboard, onClick: () => pasteInto(p.id) },
           { label: "복사할 위치...", icon: <DocumentCopy20Regular />, onClick: copyTo },
-          { label: "사본 만들기", icon: <CopySelect20Regular />, onClick: () => ops.duplicatePlaylist(p) },
+          { label: say("사본 만들기", "복제"), icon: <CopySelect20Regular />, onClick: () => ops.duplicatePlaylist(p) },
           {
             label: "내보내기",
             icon: <ArrowDownload20Regular />,
@@ -748,7 +749,7 @@ export function useCommands() {
             ],
           },
           { divider: true },
-          { label: "속성", icon: <Info20Regular />, shortcut: "Alt+Enter", onClick: () => properties(entry) },
+          { label: say("속성", "정보 가져오기"), icon: <Info20Regular />, shortcut: say("Alt+Enter", "⌘I"), onClick: () => properties(entry) },
         ];
         return { items, quick };
       }
@@ -757,16 +758,16 @@ export function useCommands() {
       const it = entry.item;
       const ro = m.readOnly || m.globalSearch ? it.playlistId === m.likesId || (m.current?.readOnly ?? false) : false;
       const quick: MenuItem[] = [
-        { label: "잘라내기", icon: <Cut20Regular />, disabled: ro, onClick: () => copyCut("cut") },
+        { label: say("잘라내기", "오려두기"), icon: <Cut20Regular />, disabled: ro, onClick: () => copyCut("cut") },
         { label: "복사", icon: <Copy20Regular />, onClick: () => copyCut("copy") },
         { label: "공유 (링크 복사)", icon: <Share20Regular />, onClick: () => share() },
-        { label: "삭제", icon: <Delete20Regular />, disabled: ro, onClick: () => remove(false) },
+        { label: say("삭제", "휴지통으로 이동"), icon: <Delete20Regular />, disabled: ro, onClick: () => remove(false) },
       ];
       const items: MenuItem[] = [
-        { label: m.selectedVideos.length > 1 ? `선택한 ${m.selectedVideos.length}개 재생` : "재생", icon: <Play20Regular />, shortcut: "Enter", disabled: it.unavailable && m.selectedVideos.length <= 1, onClick: () => open(entry) },
+        { label: m.selectedVideos.length > 1 ? `선택한 ${m.selectedVideos.length}개 재생` : "재생", icon: <Play20Regular />, shortcut: say("Enter", "⌘O"), disabled: it.unavailable && m.selectedVideos.length <= 1, onClick: () => open(entry) },
         { label: "YouTube에서 열기", icon: <Open20Regular />, onClick: () => openInYouTube() },
         ...(m.globalSearch
-          ? [{ label: "파일 위치 열기", icon: <FolderOpen20Regular />, onClick: () => m.navigate({ kind: "playlist", id: it.playlistId }, { select: [entry.key] }) }]
+          ? [{ label: say("파일 위치 열기", "상위 폴더에서 보기"), icon: <FolderOpen20Regular />, onClick: () => m.navigate({ kind: "playlist", id: it.playlistId }, { select: [entry.key] }) }]
           : []),
         { divider: true },
         { label: "이동할 위치...", icon: <ArrowMove20Regular />, disabled: ro, onClick: moveTo },
@@ -788,7 +789,7 @@ export function useCommands() {
           : []),
         { divider: true },
         { label: "링크 복사", icon: <Link20Regular />, onClick: () => share() },
-        { label: "속성", icon: <Info20Regular />, shortcut: "Alt+Enter", onClick: () => properties(entry) },
+        { label: say("속성", "정보 가져오기"), icon: <Info20Regular />, shortcut: say("Alt+Enter", "⌘I"), onClick: () => properties(entry) },
       ];
       return { items, quick };
     },

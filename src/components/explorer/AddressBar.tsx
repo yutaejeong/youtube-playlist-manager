@@ -6,10 +6,9 @@ import {
   ArrowRight16Regular,
   ArrowUp16Regular,
   ChevronRight12Regular,
-  Dismiss12Regular,
   Home16Regular,
-  Search16Regular,
 } from "@fluentui/react-icons";
+import { IconButton, SearchField } from "os-native-ui";
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { useContextMenu } from "@/hooks/ui";
 import { extractPlaylistId, playlistUrl } from "@/lib/format";
@@ -28,9 +27,27 @@ export interface AddressBarHandle {
   focusSearch: () => void;
 }
 
+/** 플레이리스트 URL·ID·이름이나 위치 이름으로 이동한다 */
+export function useGoTo() {
+  const m = useExplorer();
+  return (t: string) => {
+    const pid = extractPlaylistId(t);
+    if (pid) return m.navigate({ kind: "playlist", id: pid });
+    const lower = t.toLowerCase();
+    if (["홈", "home"].includes(lower)) return m.navigate({ kind: "home" });
+    if (["휴지통", "recycle", "trash"].includes(lower)) return m.navigate({ kind: "recycle" });
+    if (["내 플레이리스트", "playlists", "library"].includes(lower)) return m.navigate({ kind: "library" });
+    const hit = m.playlists?.find((p) => p.title.toLowerCase() === lower);
+    if (hit) return m.navigate({ kind: "playlist", id: hit.id });
+    m.navigate({ kind: "library" });
+    setTimeout(() => m.setSearch(t));
+  };
+}
+
 export const AddressBar = forwardRef<AddressBarHandle>(function AddressBar(_, ref) {
   const m = useExplorer();
   const menu = useContextMenu();
+  const goTo = useGoTo();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const addrInput = useRef<HTMLInputElement>(null);
@@ -71,16 +88,7 @@ export const AddressBar = forwardRef<AddressBarHandle>(function AddressBar(_, re
     const t = text.trim();
     setEditing(false);
     if (!t) return;
-    const pid = extractPlaylistId(t);
-    if (pid) return m.navigate({ kind: "playlist", id: pid });
-    const lower = t.toLowerCase();
-    if (["홈", "home"].includes(lower)) return m.navigate({ kind: "home" });
-    if (["휴지통", "recycle", "trash"].includes(lower)) return m.navigate({ kind: "recycle" });
-    if (["내 플레이리스트", "playlists", "library"].includes(lower)) return m.navigate({ kind: "library" });
-    const hit = m.playlists?.find((p) => p.title.toLowerCase() === lower);
-    if (hit) return m.navigate({ kind: "playlist", id: hit.id });
-    m.navigate({ kind: "library" });
-    setTimeout(() => m.setSearch(t));
+    goTo(t);
   };
 
   const openChildren = (el: HTMLElement, children: Seg["children"]) => {
@@ -93,18 +101,18 @@ export const AddressBar = forwardRef<AddressBarHandle>(function AddressBar(_, re
 
   return (
     <div className="flex h-12 shrink-0 items-center gap-1 px-2" style={{ background: "var(--tab-active)" }}>
-      <button className="icon-btn" disabled={!m.canBack} onClick={m.back} title="뒤로 (Alt+←)" aria-label="뒤로">
+      <IconButton disabled={!m.canBack} onClick={m.back} title="뒤로 (Alt+←)" label="뒤로">
         <ArrowLeft16Regular />
-      </button>
-      <button className="icon-btn" disabled={!m.canForward} onClick={m.forward} title="앞으로 (Alt+→)" aria-label="앞으로">
+      </IconButton>
+      <IconButton disabled={!m.canForward} onClick={m.forward} title="앞으로 (Alt+→)" label="앞으로">
         <ArrowRight16Regular />
-      </button>
-      <button className="icon-btn" disabled={m.loc.kind === "home"} onClick={m.up} title="위로 (Alt+↑)" aria-label="상위 폴더">
+      </IconButton>
+      <IconButton disabled={m.loc.kind === "home"} onClick={m.up} title="위로 (Alt+↑)" label="상위 폴더">
         <ArrowUp16Regular />
-      </button>
-      <button className="icon-btn" onClick={m.refresh} title="새로 고침 (F5)" aria-label="새로 고침">
+      </IconButton>
+      <IconButton onClick={m.refresh} title="새로 고침 (F5)" label="새로 고침">
         <ArrowClockwise16Regular style={m.itemsFetching || m.playlistsLoading ? { animation: "spin 1s linear infinite" } : undefined} />
-      </button>
+      </IconButton>
 
       <div
         className="input ml-1 flex !h-8 min-w-0 flex-1 items-center !px-1"
@@ -169,38 +177,25 @@ export const AddressBar = forwardRef<AddressBarHandle>(function AddressBar(_, re
         )}
       </div>
 
-      <div className="relative ml-1 hidden w-[260px] shrink-0 sm:block">
-        <input
-          ref={searchInput}
-          className="input !h-8 !pr-8"
-          placeholder={m.loc.kind === "home" || m.loc.kind === "library" ? "모든 플레이리스트 검색" : `${m.locTitle} 검색`}
-          value={m.search}
-          onChange={(e) => m.setSearch(e.target.value)}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Escape") {
-              m.setSearch("");
-              (e.target as HTMLInputElement).blur();
-            }
-            if (e.key === "Enter" || e.key === "ArrowDown") {
-              ((e.target as HTMLElement).closest("[data-win]")?.querySelector("[data-content-view]") as HTMLElement | null)?.focus();
-            }
-          }}
-          aria-label="검색"
-        />
-        <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-fg2">
-          {m.search ? null : <Search16Regular />}
-        </span>
-        {m.search && (
-          <button
-            className="absolute right-1 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[4px] hover:bg-[var(--hover)]"
-            onClick={() => m.setSearch("")}
-            aria-label="검색 지우기"
-          >
-            <Dismiss12Regular />
-          </button>
-        )}
-      </div>
+      <SearchField
+        ref={searchInput}
+        className="ml-1 hidden w-[260px] shrink-0 sm:block"
+        label="검색"
+        clearLabel="검색 지우기"
+        placeholder={m.loc.kind === "home" || m.loc.kind === "library" ? "모든 플레이리스트 검색" : `${m.locTitle} 검색`}
+        value={m.search}
+        onValueChange={m.setSearch}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Escape") {
+            m.setSearch("");
+            e.currentTarget.blur();
+          }
+          if (e.key === "Enter" || e.key === "ArrowDown") {
+            (e.currentTarget.closest("[data-win]")?.querySelector("[data-content-view]") as HTMLElement | null)?.focus();
+          }
+        }}
+      />
     </div>
   );
 });

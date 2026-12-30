@@ -1,8 +1,9 @@
 "use client";
 
 import { useAtomValue, useSetAtom } from "jotai";
+import { Progress, PullToRefresh } from "os-native-ui";
 import { useRef, useState, type ReactNode } from "react";
-import { usePullRefresh } from "@/mobile/gestures";
+import { pullProps } from "@/mobile/refresh";
 import type { IconName } from "@/mobile/iconNames";
 import { useAmbient } from "./ambient";
 import { scrollState } from "./flow";
@@ -33,15 +34,7 @@ function BarGroup({ items, className = "" }: { items: BarItem[]; className?: str
   );
 }
 
-export function Spinner() {
-  return (
-    <span className="spinner" role="status" aria-label="불러오는 중">
-      {Array.from({ length: 8 }, (_, i) => (
-        <i key={i} />
-      ))}
-    </span>
-  );
-}
+export const Spinner = () => <Progress shape="circular" size="small" aria-label="불러오는 중" />;
 
 /** 떠 있는 유리 버튼 + 큰 제목. 제목이 스크롤되어 사라지면 가운데에 작은 제목이 나타난다 */
 export function Screen({
@@ -66,19 +59,16 @@ export function Screen({
   art?: string;
   children: ReactNode;
 }) {
-  const scroll = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);
   const [edge, setEdge] = useState(false);
   // 나란히 놓인 두 화면은 상태 표시줄을 함께 쓰므로 같은 색이어야 한다
   const ambient = useAmbient(isSplit(useAtomValue(layoutAtom)) ? undefined : art);
   const setMin = useSetAtom(barsMinAtom);
   const last = useRef(0);
-  usePullRefresh(scroll, onRefresh);
   const leading: BarItem[] = [...(onBack ? [{ icon: "back" as const, label: "뒤로", onClick: onBack }] : []), ...lead];
   return (
     <div className="screen" style={ambient} data-past={past || undefined} data-edge={edge || undefined}>
       <div
-        ref={scroll}
         className="scroll"
         data-scroll
         onScroll={(e) => {
@@ -102,14 +92,13 @@ export function Screen({
           last.current = y;
         }}
       >
-        <div className="content">
-          {large && <h1 className="large-title">{title}</h1>}
-          {children}
-        </div>
+        <PullToRefresh {...pullProps(onRefresh)}>
+          <div className="content">
+            {large && <h1 className="large-title">{title}</h1>}
+            {children}
+          </div>
+        </PullToRefresh>
       </div>
-      <span className="ptr" aria-hidden>
-        <Spinner />
-      </span>
       <header className="navbar">
         <BarGroup items={leading} className="lead" />
         <h2 className="nav-title" aria-hidden={!past}>
