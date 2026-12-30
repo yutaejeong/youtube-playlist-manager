@@ -10,11 +10,12 @@ import { useActions } from "@/mobile/actions";
 import { BACK, installBackHandler, useBack } from "@/mobile/back";
 import { ask } from "@/mobile/layers";
 import { navAtom, playerExpandedAtom, useNav, type RouteEntry, type Tab } from "@/mobile/nav";
+import { Toasts } from "@/mobile/overlays";
 import { StackView } from "@/mobile/StackView";
 import { useViewport } from "@/mobile/viewport";
 import { playerAtom } from "@/store/atoms";
 import { Icon } from "./icons";
-import { Layers, Snackbars } from "./Layers";
+import { Layers } from "./Layers";
 import { Player } from "./Player";
 import { PlaylistScreen } from "./PlaylistScreen";
 import { attachRipple } from "./ripple";
@@ -157,8 +158,8 @@ export function AndroidApp({ onReady }: { onReady: () => void }) {
       ) : (
         <SignInScreen busy={s.busy} error={s.error} signIn={s.signIn} />
       )}
-      <Snackbars />
-      <Layers wide={layout !== "compact"} />
+      <Toasts />
+      <Layers />
     </div>
   );
 }

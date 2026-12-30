@@ -206,6 +206,8 @@ export interface Toast {
   message?: string;
   kind?: "info" | "success" | "error";
   action?: { label: string; run: () => void };
+  /** 보이는 시간 */
+  ms?: number;
 }
 export const toastsAtom = atom<Toast[]>([]);
 

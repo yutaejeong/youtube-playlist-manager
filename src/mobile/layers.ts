@@ -45,7 +45,7 @@ export type LayerOf<T extends LayerSpec["type"]> = Extract<Layer, { type: T }>;
 export const layersAtom = atom<Layer[]>([]);
 
 /** 닫히는 애니메이션이 끝날 때까지 화면에 남겨두는 시간 */
-export const LAYER_EXIT_MS = 300;
+export const LAYER_EXIT_MS = 450;
 
 export function ask<T>(store: Store, spec: LayerSpec) {
   return new Promise<T | undefined>((resolve) => {

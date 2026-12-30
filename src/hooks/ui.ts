@@ -9,7 +9,7 @@ type Store = ReturnType<typeof useStore>;
 
 export function pushToast(store: Store, t: Omit<Toast, "id">, ms = 6000) {
   const id = uid();
-  store.set(toastsAtom, (list) => [...list.slice(-3), { ...t, id }]);
+  store.set(toastsAtom, (list) => [...list.slice(-3), { ...t, id, ms }]);
   setTimeout(() => store.set(toastsAtom, (list) => list.filter((x) => x.id !== id)), ms);
 }
 
