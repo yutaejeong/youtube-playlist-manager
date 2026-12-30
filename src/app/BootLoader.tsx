@@ -9,6 +9,7 @@ type AppRoot = ComponentType<{ onReady: () => void }>;
 const LOAD: Record<OS, () => Promise<{ default: AppRoot }>> = {
   android: () => import("@/android/AndroidRoot"),
   ios: () => import("@/ios/IosRoot"),
+  macos: () => import("@/mac/MacRoot"),
   windows: () => import("@/components/WindowsRoot"),
 };
 

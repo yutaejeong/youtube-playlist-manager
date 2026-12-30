@@ -13,11 +13,13 @@ html[data-os=ios]:not([data-app]),html[data-os=ios]:not([data-app]) body{backgro
 html[data-os=ios]:not([data-app]) #boot{position:absolute;bottom:auto;height:100lvh}
 #boot[data-done]{opacity:0;pointer-events:none}
 #boot>div{display:none;flex-direction:column;align-items:center}
-html[data-os=ios] #boot>.b-ios,html[data-os=android] #boot>.b-android,html[data-os=windows] #boot>.b-windows{display:flex}
+html[data-os=ios] #boot>.b-ios,html[data-os=android] #boot>.b-android,html[data-os=macos] #boot>.b-macos,html[data-os=windows] #boot>.b-windows{display:flex}
 .b-bar{position:relative;overflow:hidden;border-radius:9px}
 .b-bar i{position:absolute;inset:0;border-radius:inherit}
 .b-ios .b-bar{width:128px;height:5px;margin-top:64px;background:#3a3a3c;opacity:0;animation:b-in .3s .5s forwards}
 .b-ios .b-bar i{background:#fff;transform-origin:0;animation:b-fill 6s cubic-bezier(.1,.7,.2,1) .5s both}
+.b-macos .b-bar{width:200px;height:6px;margin-top:72px;background:#3a3a3c;opacity:0;animation:b-in .3s .5s forwards}
+.b-macos .b-bar i{background:#fff;transform-origin:0;animation:b-fill 6s cubic-bezier(.1,.7,.2,1) .5s both}
 .b-android .b-bar{width:150px;height:4px;margin-top:72px;background:#2a2d2e;opacity:0;animation:b-in .3s .4s forwards}
 .b-android .b-bar i{width:40%;background:#3ddc84;animation:b-slide 1.3s cubic-bezier(.4,0,.2,1) infinite}
 .b-android svg{animation:b-pop .6s cubic-bezier(.2,1.2,.3,1) both}

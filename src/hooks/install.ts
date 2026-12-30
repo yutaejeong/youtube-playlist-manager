@@ -69,9 +69,12 @@ export function useInstall() {
   const store = useStore();
   const standalone = isStandalone();
   const ios = currentOS() === "ios";
+  // 맥의 Safari는 설치 창을 띄울 수 없어, 메뉴에서 직접 추가하는 방법을 안내한다
+  const mac = currentOS() === "macos" && !standalone && !prompt && /Safari\//.test(navigator.userAgent) && !/Chrom|Edg|Firefox/.test(navigator.userAgent);
   return {
     available: !standalone && !installed && (!!prompt || ios),
     ios: ios && !prompt,
+    mac,
     install: async () => {
       if (!prompt) return false;
       await prompt.prompt();
