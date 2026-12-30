@@ -241,13 +241,13 @@ a[href] { cursor: pointer; }
 .finder [data-key] { outline: none !important; }
 .finder [data-key]:not(.row-sel):hover, .finder .cv-row.row-sel { background-color: transparent; }
 .finder .cv-row.row-sel::before { background: var(--sel); }
-.mac-window[data-front] .content:focus-within :is(.cv-row, [data-view="tiles"]).row-sel { --text: #fff; --text-2: rgba(255, 255, 255, 0.86); --text-3: rgba(255, 255, 255, 0.8); --accent: #fff; --on-accent: rgb(0, 99, 225); color: #fff; }
-.mac-window[data-front] .content:focus-within .cv-row.row-sel::before, .mac-window[data-front] .content:focus-within [data-view="tiles"].row-sel { background-color: var(--sel-front); }
+.mac-window[data-front] .content:is(:focus-within, [data-menu]) :is(.cv-row, [data-view="tiles"]).row-sel { --text: #fff; --text-2: rgba(255, 255, 255, 0.86); --text-3: rgba(255, 255, 255, 0.8); --accent: #fff; --on-accent: rgb(0, 99, 225); color: #fff; }
+.mac-window[data-front] .content:is(:focus-within, [data-menu]) .cv-row.row-sel::before, .mac-window[data-front] .content:is(:focus-within, [data-menu]) [data-view="tiles"].row-sel { background-color: var(--sel-front); }
 .finder :is([data-view="large"], [data-view="medium"]).row-sel { background: none; }
 .finder .row-sel > [data-part="icon"] { position: relative; }
 .finder .row-sel > [data-part="icon"]::before { content: ""; position: absolute; inset: -5px; z-index: -1; border-radius: 10px; background: var(--sel); }
 .finder .row-sel [data-part="name"] { display: inline; padding: 1px 5px; border-radius: 5px; background: var(--sel); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.mac-window[data-front] .content:focus-within .row-sel [data-part="name"] { background: var(--sel-front); color: #fff; }
+.mac-window[data-front] .content:is(:focus-within, [data-menu]) .row-sel [data-part="name"] { background: var(--sel-front); color: #fff; }
 .finder [data-view] { isolation: isolate; }
 .finder [data-col-header] { height: 26px; font-size: 11px; }
 .finder [data-col-header] > div:hover { background: none; }

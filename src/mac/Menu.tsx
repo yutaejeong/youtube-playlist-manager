@@ -21,7 +21,8 @@ interface Props {
 
 export function MenuPanel({ items, at, minWidth, label, onDone, onSide, onBack }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<CSSProperties>({ left: at.left, top: at.top, visibility: "hidden" });
+  // 그려지기 전에 아래 layout effect가 자리를 바로잡는다. visibility: hidden으로 숨기면 초점을 받지 못한다
+  const [pos, setPos] = useState<CSSProperties>({ left: at.left, top: at.top });
   const [sub, setSub] = useState<{ i: number; left: number; top: number; flipX: number } | null>(null);
   const checks = items.some((i) => i.checked !== undefined);
 
@@ -43,6 +44,11 @@ export function MenuPanel({ items, at, minWidth, label, onDone, onSide, onBack }
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     e.stopPropagation();
+    if (e.metaKey || e.ctrlKey) {
+      // 새로 고침만 브라우저에 넘긴다. ⌘V를 막으면 paste 이벤트도 오지 않는다
+      if (e.code !== "KeyR") e.preventDefault();
+      return;
+    }
     const list = buttons();
     const i = list.indexOf(document.activeElement as HTMLButtonElement);
     const go = (n: number) => list[(n + list.length) % list.length]?.focus();
@@ -119,25 +125,45 @@ export function MenuPanel({ items, at, minWidth, label, onDone, onSide, onBack }
   );
 }
 
-/** 바깥을 누르거나 창 크기가 바뀌면 닫는다. 닫힌 뒤 초점은 있던 곳으로 */
+/** 열린 메뉴가 바깥을 누르거나 창 크기가 바뀌면 닫히게 한다. 열린 동안 키는 메뉴만 받고, 닫힌 뒤 초점은 있던 곳으로 간다 */
 export function useDismiss(open: boolean, close: () => void, keep = ".mac-menu") {
   const latest = useRef(close);
   latest.current = close;
+  const from = useRef<HTMLElement | null>(null);
+  // 메뉴는 effect에서 초점을 가져가므로 그보다 먼저 적어 둔다
+  useLayoutEffect(() => {
+    if (!open) return;
+    from.current = document.activeElement as HTMLElement | null;
+    // 메뉴가 초점을 가진 동안에도 목록의 선택은 앞쪽 색으로 남는다
+    const list = from.current?.closest<HTMLElement>(".content");
+    list?.setAttribute("data-menu", "");
+    return () => list?.removeAttribute("data-menu");
+  }, [open]);
   useEffect(() => {
     if (!open) return;
-    const from = document.activeElement as HTMLElement | null;
+    // 메뉴의 빈 곳을 누르는 등으로 초점이 메뉴를 벗어나 있어도 뒤의 목록이 키를 받지 않는다
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest?.(".mac-menu")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.key === "Escape") return latest.current();
+      const panels = document.querySelectorAll<HTMLElement>(".mac-menu");
+      panels[panels.length - 1]?.focus({ preventScroll: true });
+    };
     const down = (e: Event) => !(e.target as HTMLElement).closest?.(keep) && latest.current();
     const away = () => latest.current();
+    window.addEventListener("keydown", key, true);
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("wheel", down, { capture: true, passive: true });
     window.addEventListener("resize", away);
     window.addEventListener("blur", away);
     return () => {
+      window.removeEventListener("keydown", key, true);
       window.removeEventListener("pointerdown", down, true);
       window.removeEventListener("wheel", down, true);
       window.removeEventListener("resize", away);
       window.removeEventListener("blur", away);
-      if (!document.activeElement || document.activeElement === document.body) from?.focus({ preventScroll: true });
+      if (!document.activeElement || document.activeElement === document.body) from.current?.focus({ preventScroll: true });
     };
   }, [open, keep]);
 }
