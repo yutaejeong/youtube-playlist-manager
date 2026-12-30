@@ -27,18 +27,26 @@ const VideoRow = memo(function VideoRow({ it, i, page, selecting, checked, swipe
     });
   const { onClick, ...press } = useLongPress(
     (el) => !selecting && page.current.act.menu(el.closest("li"), items(), { title: it.title, subtitle: it.channelTitle, thumb: it.thumbnail, preview: true }),
-    () => !it.unavailable && page.current.playAt(i),
+    () => (selecting ? page.current.toggle(it.id) : it.unavailable ? undefined : page.current.playAt(i)),
   );
+  // 고르기는 패키지의 checked 대신 같은 단추에 표시만 더한다. checked는 행을 새로 만들어 긴 목록에서 시작이 늦다
   return (
     <ListItem
       className="video"
-      leading={<Thumb src={it.thumbnail} duration={it.durationSec} off={it.unavailable} />}
+      leading={
+        <>
+          {selecting && (
+            <span className="check" data-on={checked || undefined}>
+              <Icon n={checked ? "checked" : "circle"} size={26} />
+            </span>
+          )}
+          <Thumb src={it.thumbnail} duration={it.durationSec} off={it.unavailable} />
+        </>
+      }
       label={<span className="row-title two">{it.title}</span>}
       description={<span className="row-sub">{it.unavailable ? "볼 수 없는 동영상" : it.channelTitle}</span>}
-      actionProps={press}
+      actionProps={selecting ? { ...press, role: "checkbox", "aria-checked": checked } : press}
       onClick={onClick}
-      checked={selecting ? checked : undefined}
-      onCheckedChange={(on) => page.current.check(it.id, on)}
       // 왼쪽으로 밀면 버튼이 나오고, 끝까지 밀면 바로 삭제
       swipe={
         !swipe

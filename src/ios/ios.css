@@ -173,6 +173,10 @@ html[data-kb] .tabbar:not([data-search]) { visibility: hidden; }
 /* 밀면 나오는 두 단추: 행보다 낮은 알약에 기호만 보인다 (이름은 남는다) */
 .videos .nui-list-item__actions { inset-block: 10px; padding: 0 12px 0 8px; box-sizing: border-box; --nui-color-accent: #5e5ce6; --nui-color-on-accent: #fff; --nui-list-item-swipe-width: 60px; --nui-list-item-swipe-gap: 8px; --nui-list-item-swipe-radius: 25px; --nui-list-item-swipe-radius-press: 25px; }
 .videos .nui-list-item__swipe > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.check { color: var(--label-3); animation: slide-in .35s var(--ease); }
+.check[data-on] { color: var(--tint); }
+@keyframes slide-in { from { margin-left: -38px; opacity: 0; } }
+.videos .nui-list-item__leading { gap: 12px; }
 .list-head { display: flex; justify-content: space-between; padding: 4px 20px; color: var(--tint); }
 .list-head button { display: flex; align-items: center; gap: 4px; min-height: 40px; }
 .empty { min-height: 55vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 32px 40px; text-align: center; color: var(--label-2); }

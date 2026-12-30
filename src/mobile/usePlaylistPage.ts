@@ -47,11 +47,10 @@ export function usePlaylistPage(id: string) {
   };
 
   const selected = useMemo(() => (sel ? items.filter((i) => sel.has(i.id)) : []), [sel, items]);
-  const check = (itemId: string, on: boolean) =>
+  const toggle = (itemId: string) =>
     setSel((s) => {
       const n = new Set(s);
-      if (on) n.add(itemId);
-      else n.delete(itemId);
+      if (!n.delete(itemId)) n.add(itemId);
       return n;
     });
   const pickOut = (found: PlaylistItem[], what: string) => {
@@ -99,7 +98,7 @@ export function usePlaylistPage(id: string) {
     startSelect: (itemId?: string) => setSel(new Set(itemId ? [itemId] : [])),
     endSelect: () => setSel(null),
     selectAll: () => setSel(new Set(items.map((i) => i.id))),
-    check,
+    toggle,
     toolsMenu,
     playAt: (i: number) => act.play(items, i, playlist?.title),
     removeSelected: async () => {

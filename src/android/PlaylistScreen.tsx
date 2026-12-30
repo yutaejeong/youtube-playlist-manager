@@ -32,10 +32,10 @@ const VideoRow = memo(function VideoRow({ it, i, page, selecting, checked, swipe
   const { onClick, ...press } = useLongPress(
     () => {
       navigator.vibrate?.(15);
-      if (selecting) page.current.check(it.id, !checked);
+      if (selecting) page.current.toggle(it.id);
       else page.current.startSelect(it.id);
     },
-    () => (it.unavailable ? menu() : page.current.playAt(i)),
+    () => (selecting ? page.current.toggle(it.id) : it.unavailable ? menu() : page.current.playAt(i)),
   );
   // 옆으로 밀어서 삭제. 묻지 않고 지우므로, 짧게 튕겨도 실행되는 패키지의 밀기 대신 폭의 40%를 넘겨야 하는 이 손짓을 쓴다
   const row = useRef<HTMLLIElement>(null);
@@ -66,21 +66,30 @@ const VideoRow = memo(function VideoRow({ it, i, page, selecting, checked, swipe
       if (go) void page.current.act.removeVideos([it]).finally(() => row.current?.style.setProperty("--x", "0px"));
     },
   });
+  // 고르기는 패키지의 checked 대신 같은 단추에 표시만 더한다. checked는 행을 새로 만들어 긴 목록에서 시작이 늦다
   return (
     <ListItem
       ref={row}
       className="video"
-      leading={<Thumb src={it.thumbnail} duration={it.durationSec} off={it.unavailable} />}
+      data-checked={checked || undefined}
+      leading={
+        <span className="pick-thumb">
+          <Thumb src={it.thumbnail} duration={it.durationSec} off={it.unavailable} />
+          {checked && (
+            <span className="tick">
+              <Icon n="check" />
+            </span>
+          )}
+        </span>
+      }
       label={<span className="row-title two">{it.title}</span>}
       description={
         <span className="row-sub">
           {it.unavailable ? "볼 수 없는 동영상" : [it.channelTitle, it.viewCount !== undefined && `조회수 ${formatCompact(it.viewCount)}회`].filter(Boolean).join(" · ")}
         </span>
       }
-      actionProps={press}
+      actionProps={selecting ? { ...press, role: "checkbox", "aria-checked": checked } : press}
       onClick={onClick}
-      checked={selecting ? checked : undefined}
-      onCheckedChange={(on) => page.current.check(it.id, on)}
       trailing={!selecting && <IconButton n="more" label={`${it.title} 메뉴`} onClick={menu} />}
     />
   );

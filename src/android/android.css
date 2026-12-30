@@ -163,6 +163,9 @@ html[data-kb] [data-layout=compact] .nav { display: none; }
 .video[data-pulled]::before, .video[data-pulled]::after { transition: background .2s; }
 .video[data-far]::before { background: var(--error-container); }
 .video[data-far]::after { background: var(--on-error-container); }
+.pick-thumb { position: relative; flex: none; }
+.tick { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--primary) 75%, transparent); color: var(--on-primary); animation: tick .25s var(--spring); }
+.video[data-checked] { background: var(--secondary-container); }
 /* 손잡이는 지금처럼 앞쪽에 둔다 */
 .video > .nui-list-item__reorder { order: -1; padding: 0; margin-inline-end: -16px; }
 @keyframes tick { from { transform: scale(.7); opacity: 0; } }
