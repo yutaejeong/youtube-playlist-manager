@@ -124,7 +124,7 @@ export function LockScreen({
               <div className="mt-2 flex items-start gap-1.5 text-[11.5px] leading-[16px] text-white/75">
                 <ShieldCheckmark16Regular className="mt-px shrink-0" />
                 <span>
-                  플레이리스트 읽기·편집을 위해 YouTube 계정 관리 권한을 요청합니다. 액세스 토큰은 이 브라우저 탭에만 저장되고 서버로 전송되지 않습니다.
+                  플레이리스트 읽기·편집을 위해 YouTube 계정 관리 권한을 요청합니다. 로그인 정보는 암호화해 이 브라우저에만 저장하고 서버에는 저장하지 않습니다.
                 </span>
               </div>
             )}

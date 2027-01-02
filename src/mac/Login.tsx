@@ -43,7 +43,7 @@ export function Login({ dark, busy, error, onGoogle, onDemo, unlock }: { dark: b
                 {error}
               </p>
             )}
-            <p>플레이리스트를 읽고 편집하려고 YouTube 계정 관리 권한을 요청합니다. 토큰은 이 브라우저 탭에만 저장되고 서버로 전송되지 않습니다.</p>
+            <p>플레이리스트를 읽고 편집하려고 YouTube 계정 관리 권한을 요청합니다. 로그인 정보는 암호화해 이 브라우저에만 저장하고 서버에는 저장하지 않습니다.</p>
           </>
         )}
       </div>

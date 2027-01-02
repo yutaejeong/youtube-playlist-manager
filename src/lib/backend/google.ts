@@ -1,3 +1,4 @@
+import { SignedOutError } from "../auth";
 import { parseIsoDuration } from "../format";
 import { QUOTA_COST, addQuota } from "../quota";
 import type { Playlist, PlaylistItem, Privacy, UserInfo, VideoInfo } from "../types";
@@ -72,7 +73,7 @@ export class GoogleBackend implements Backend {
   private likesId?: string;
 
   constructor(
-    private getToken: () => string | null,
+    private getToken: (rejected?: string) => Promise<string>,
     private onAuthError: () => void,
   ) {}
 
@@ -88,11 +89,15 @@ export class GoogleBackend implements Backend {
       if (v !== undefined) url.searchParams.set(k, String(v));
     }
     let attempt = 0;
+    let rejected: string | undefined;
     for (;;) {
-      const token = this.getToken();
-      if (!token) {
+      let token: string;
+      try {
+        token = await this.getToken(rejected);
+      } catch (err) {
+        if (!(err instanceof SignedOutError)) throw err;
         this.onAuthError();
-        throw new ApiError("로그인이 필요합니다.", 401, "authError");
+        throw new ApiError(err.message, 401, "authError");
       }
       let res: Response;
       try {
@@ -121,6 +126,11 @@ export class GoogleBackend implements Backend {
       const reason: string | undefined = json?.error?.errors?.[0]?.reason;
       const message: string = json?.error?.message ?? `요청 실패 (${res.status})`;
       if (res.status === 401) {
+        // 요청이 처리되지 않았으므로 쓰기도 새 토큰으로 한 번 더 보내도 된다
+        if (!rejected) {
+          rejected = token;
+          continue;
+        }
         this.onAuthError();
         throw new ApiError(message, 401, "authError");
       }

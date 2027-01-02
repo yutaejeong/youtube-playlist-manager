@@ -74,7 +74,7 @@ YouTube 플레이리스트를 **컴퓨터의 파일처럼** 관리하는 웹 앱
 
 ```bash
 npx pnpm@9 install
-cp .env.example .env.local   # NEXT_PUBLIC_GOOGLE_CLIENT_ID 입력
+cp .env.example .env.local   # NEXT_PUBLIC_GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET 입력
 npx pnpm@9 dev
 ```
 
@@ -84,9 +84,13 @@ npx pnpm@9 dev
 2. OAuth 동의 화면을 만들고 `https://www.googleapis.com/auth/youtube` 범위를 사용합니다.
    앱이 '테스트' 상태라면 로그인할 계정을 **테스트 사용자**로 추가해야 합니다.
 3. 'OAuth 클라이언트 ID(웹 애플리케이션)'를 만들고, **승인된 JavaScript 원본**에 배포 주소와 `http://localhost:3000`을 넣습니다.
-4. 클라이언트 ID를 `NEXT_PUBLIC_GOOGLE_CLIENT_ID`로 설정합니다.
+4. 클라이언트 ID를 `NEXT_PUBLIC_GOOGLE_CLIENT_ID`로, 클라이언트 보안 비밀번호를 `GOOGLE_CLIENT_SECRET`으로 설정합니다.
+   보안 비밀번호는 서버에서만 쓰므로 `NEXT_PUBLIC_`을 붙이지 않습니다. 바꾸면 모든 기기에서 다시 로그인해야 합니다.
 
-로그인은 Google Identity Services 토큰 팝업을 씁니다. 액세스 토큰은 브라우저 탭의 sessionStorage에만 저장되고 서버로 보내지 않습니다.
+로그인은 Google Identity Services 코드 팝업을 쓰고, 다시 접속해도 유지됩니다.
+- 갱신 토큰은 서버(`src/app/api/auth`)가 암호화해 HttpOnly 쿠키에 넣습니다. 서버에는 저장하지 않습니다.
+- 액세스 토큰(약 1시간)은 브라우저 탭의 sessionStorage에 두고, 만료되면 쿠키로 조용히 새로 받습니다.
+- OAuth 앱이 '테스트' 상태이면 Google이 갱신 토큰을 7일 뒤에 만료시킵니다. 계속 유지하려면 '프로덕션'으로 게시해야 합니다.
 
 ## 기술 스택
 
