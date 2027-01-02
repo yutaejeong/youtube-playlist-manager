@@ -349,6 +349,9 @@ export function SignInScreen({ busy, error, signIn }: { busy: boolean; error: st
         <Button size="large" disabled={busy} onClick={() => signIn("demo")}>
           로그인 없이 둘러보기
         </Button>
+        <a href="/privacy" style={{ textAlign: "center", fontSize: 13, color: "var(--label-2)", textDecoration: "underline" }}>
+          개인정보처리방침
+        </a>
       </div>
     </div>
   );

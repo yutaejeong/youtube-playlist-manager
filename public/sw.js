@@ -58,10 +58,10 @@ self.addEventListener("fetch", (e) => {
         const cache = await caches.open(CACHE);
         try {
           const res = await fetch(req);
-          if (res.ok) cache.put("/", res.clone());
+          if (res.ok && url.pathname === "/") cache.put("/", res.clone());
           return res;
         } catch {
-          return (await cache.match("/")) ?? Response.error();
+          return (url.pathname === "/" && (await cache.match("/"))) || Response.error();
         }
       })(),
     );
