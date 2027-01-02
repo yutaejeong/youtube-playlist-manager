@@ -1,4 +1,4 @@
-import { loadToken } from "../auth";
+import { getAccessToken } from "../auth";
 import { DemoBackend } from "./demo";
 import { GoogleBackend } from "./google";
 import type { Backend } from "./types";
@@ -18,7 +18,7 @@ export function getBackend(mode: "google" | "demo"): Backend {
   }
   if (!google) {
     google = new GoogleBackend(
-      () => loadToken()?.accessToken ?? null,
+      getAccessToken,
       () => authErrorHandler(),
     );
   }

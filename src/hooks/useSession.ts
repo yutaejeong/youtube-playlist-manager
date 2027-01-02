@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useAtom, useSetAtom, useStore } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { clearToken, loadToken, requestAccessToken } from "@/lib/auth";
+import { login, logout } from "@/lib/auth";
 import { getBackend, setAuthErrorHandler } from "@/lib/backend";
 import { friendlyError } from "@/lib/backend/types";
 import {
@@ -64,9 +64,9 @@ export function useSession({
     (async () => {
       try {
         if (lastMode === "demo") await enter("demo");
-        else if (lastMode === "google" && loadToken()) await enter("google");
+        else if (lastMode === "google") await enter("google");
       } catch (e) {
-        if (lastMode === "google") clearToken();
+        // 인터넷이 잠깐 끊긴 것일 수 있으므로 저장된 로그인은 지우지 않는다
         setError(friendlyError(e));
       } finally {
         setBooting(false);
@@ -82,7 +82,7 @@ export function useSession({
       if (showing || store.get(sessionAtom)?.mode !== "google") return;
       showing = true;
       setExpired(true);
-      requestAccessToken({ prompt: "" })
+      login()
         .then(() => {
           pushToast(store, { title: "다시 로그인했습니다", message: "작업을 다시 시도해 주세요.", kind: "success" });
           qc.invalidateQueries();
@@ -102,11 +102,10 @@ export function useSession({
       setBusy(true);
       setError(null);
       try {
-        if (mode === "google") await requestAccessToken({ prompt: "select_account" });
+        if (mode === "google") await login({ selectAccount: true });
         await enter(mode);
         return true;
       } catch (e) {
-        if (mode === "google") clearToken();
         setError(friendlyError(e));
         return false;
       } finally {
@@ -117,7 +116,15 @@ export function useSession({
   );
 
   const signOut = useCallback(() => {
-    if (store.get(sessionAtom)?.mode === "google") clearToken();
+    if (store.get(sessionAtom)?.mode === "google") {
+      logout().catch(() => {
+        pushToast(
+          store,
+          { title: "로그아웃을 마치지 못했습니다", message: "인터넷 연결을 확인한 뒤 다시 로그인하고 로그아웃해 주세요.", kind: "error" },
+          10000,
+        );
+      });
+    }
     setLastMode(null);
     setSession(null);
     qc.clear();

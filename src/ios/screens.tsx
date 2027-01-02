@@ -319,7 +319,7 @@ export function SignInScreen({ busy, error, signIn }: { busy: boolean; error: st
   const points: [IconName, string, string][] = [
     ["library", "한곳에서 정리", "순서를 바꾸고, 여러 동영상을 한 번에 옮깁니다."],
     ["restore", "안심하고 삭제", "휴지통에서 원래 자리로 되돌릴 수 있습니다."],
-    ["shield", "내 기기에만 저장", "로그인 정보를 서버로 보내지 않습니다."],
+    ["shield", "내 기기에만 저장", "로그인 정보를 서버에 저장하지 않습니다."],
   ];
   return (
     <div className="signin">

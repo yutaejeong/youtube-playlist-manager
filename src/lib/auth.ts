@@ -1,15 +1,18 @@
-/* Google Identity Services(토큰 모델)로 브라우저에서 바로 액세스 토큰을 받습니다. */
+/*
+ * Google Identity Services(코드 모델)로 로그인합니다.
+ * 액세스 토큰은 이 탭에만 두고, 로그인을 유지하는 갱신 토큰은 서버(src/app/api/auth)가 HttpOnly 쿠키로 관리합니다.
+ */
 
 export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 export const YT_SCOPE = "https://www.googleapis.com/auth/youtube";
 
 const TOKEN_KEY = "ytpm-token";
 
-export interface StoredToken {
+interface StoredToken {
   accessToken: string;
   expiresAt: number;
+  sid: string;
 }
-
 
 declare global {
   interface Window {
@@ -37,69 +40,115 @@ export function loadGis(): Promise<void> {
   return scriptPromise;
 }
 
-export function requestAccessToken(opts: { prompt?: "" | "consent" | "select_account"; hint?: string } = {}) {
-  return new Promise<StoredToken>((resolve, reject) => {
-    loadGis()
-      .then(() => {
-        const client = window.google.accounts.oauth2.initTokenClient({
-          client_id: GOOGLE_CLIENT_ID,
-          scope: YT_SCOPE,
-          include_granted_scopes: true,
-          hint: opts.hint,
-          callback: (resp: any) => {
-            if (resp.error) {
-              reject(new Error(resp.error_description || resp.error));
-              return;
-            }
-            if (!window.google.accounts.oauth2.hasGrantedAllScopes(resp, YT_SCOPE)) {
-              reject(new Error("YouTube 계정 관리 권한을 허용해야 플레이리스트를 관리할 수 있습니다."));
-              return;
-            }
-            const token: StoredToken = {
-              accessToken: resp.access_token,
-              expiresAt: Date.now() + (Number(resp.expires_in) - 60) * 1000,
-            };
-            saveToken(token);
-            resolve(token);
-          },
-          error_callback: (err: any) => {
-            reject(
-              new Error(
-                err?.type === "popup_closed"
-                  ? "로그인 창이 닫혔습니다."
-                  : err?.type === "popup_failed_to_open"
-                    ? "팝업이 차단되었습니다. 브라우저에서 팝업을 허용해 주세요."
-                    : err?.message || "로그인에 실패했습니다.",
-              ),
-            );
-          },
-        });
-        client.requestAccessToken({ prompt: opts.prompt ?? "" });
-      })
-      .catch(reject);
+/** 서버가 로그인 정보를 갖고 있지 않다 (로그아웃, 만료, 권한 취소) */
+export class SignedOutError extends Error {}
+
+async function callAuth(path: "exchange" | "refresh" | "logout", body?: unknown) {
+  const res = await fetch(`/api/auth/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Requested-With": "ytpm" },
+    body: JSON.stringify(body ?? {}),
   });
+  if (res.ok) return res.json();
+  if (res.status === 401) throw new SignedOutError("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+  const error = (await res.json().catch(() => null))?.error;
+  throw new Error(
+    error === "not_configured"
+      ? "서버에 Google 로그인 설정(GOOGLE_CLIENT_SECRET)이 없습니다."
+      : "Google 로그인 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  );
 }
 
-export function saveToken(t: StoredToken) {
-  sessionStorage.setItem(TOKEN_KEY, JSON.stringify(t));
+/** 이 탭이 쓰고 있는 로그인. 다른 탭에서 다른 계정으로 바꾸면 달라진다 */
+let currentSid: string | null = null;
+
+function storeResponse(r: { accessToken: string; expiresIn: number; sid: string }): StoredToken {
+  const token = { accessToken: r.accessToken, expiresAt: Date.now() + (Number(r.expiresIn) - 60) * 1000, sid: r.sid };
+  sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
+  currentSid = r.sid;
+  return token;
 }
 
-export function loadToken(): StoredToken | null {
+/** 팝업으로 로그인한다. 사용자가 누른 직후에 불러야 팝업이 막히지 않는다 */
+export async function login(opts: { selectAccount?: boolean } = {}): Promise<void> {
+  await loadGis();
+  const code = await new Promise<string>((resolve, reject) => {
+    const client = window.google.accounts.oauth2.initCodeClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: YT_SCOPE,
+      include_granted_scopes: true,
+      select_account: opts.selectAccount ?? false,
+      ux_mode: "popup",
+      callback: (resp: any) => {
+        if (resp.error) {
+          reject(new Error(resp.error_description || resp.error));
+          return;
+        }
+        if (!window.google.accounts.oauth2.hasGrantedAllScopes(resp, YT_SCOPE)) {
+          reject(new Error("YouTube 계정 관리 권한을 허용해야 플레이리스트를 관리할 수 있습니다."));
+          return;
+        }
+        resolve(resp.code);
+      },
+      error_callback: (err: any) => {
+        reject(
+          new Error(
+            err?.type === "popup_closed"
+              ? "로그인 창이 닫혔습니다."
+              : err?.type === "popup_failed_to_open"
+                ? "팝업이 차단되었습니다. 브라우저에서 팝업을 허용해 주세요."
+                : err?.message || "로그인에 실패했습니다.",
+          ),
+        );
+      },
+    });
+    client.requestCode();
+  });
+  storeResponse(await callAuth("exchange", { code }));
+}
+
+function loadToken(): StoredToken | null {
   try {
     const raw = sessionStorage.getItem(TOKEN_KEY);
     if (!raw) return null;
     const t = JSON.parse(raw) as StoredToken;
-    if (t.expiresAt > Date.now()) return t;
+    if (t.sid && t.expiresAt > Date.now()) {
+      currentSid = t.sid;
+      return t;
+    }
   } catch {}
   return null;
 }
 
-export function clearToken() {
+let refreshing: Promise<string> | null = null;
+
+/**
+ * 쓸 수 있는 액세스 토큰. 만료되었으면 서버에서 조용히 새로 받는다.
+ * rejected: 방금 401을 받은 토큰. 만료 전이라도 이 토큰은 다시 쓰지 않는다
+ */
+export function getAccessToken(rejected?: string): Promise<string> {
   const t = loadToken();
+  if (t && t.accessToken !== rejected) return Promise.resolve(t.accessToken);
+  // 여러 요청이 한꺼번에 와도 한 번만 갱신한다
+  refreshing ??= (async () => {
+    const before = currentSid;
+    const next = storeResponse(await callAuth("refresh"));
+    if (before && before !== next.sid) {
+      // 다른 탭에서 다시 로그인했다. 화면의 계정과 토큰의 계정이 어긋나지 않게 새로 연다
+      window.location.reload();
+      return new Promise<string>(() => {});
+    }
+    return next.accessToken;
+  })().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+export async function logout() {
+  // 갱신 중이면 그 응답이 쿠키를 다시 만들지 않게 끝난 뒤에 지운다
+  await refreshing?.catch(() => {});
   sessionStorage.removeItem(TOKEN_KEY);
-  if (t && window.google?.accounts?.oauth2) {
-    try {
-      window.google.accounts.oauth2.revoke(t.accessToken, () => {});
-    } catch {}
-  }
+  currentSid = null;
+  await callAuth("logout");
 }
