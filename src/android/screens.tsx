@@ -349,7 +349,7 @@ export function SignInScreen({ busy, error, signIn }: { busy: boolean; error: st
         <Button size="large" disabled={busy} onClick={() => signIn("demo")}>
           로그인 없이 둘러보기
         </Button>
-        <small>YouTube 계정 관리 권한을 요청합니다. 로그인 정보는 암호화해 이 기기에만 저장하고 서버에는 저장하지 않습니다.</small>
+        <small>YouTube 계정 관리 권한을 요청합니다. 로그인 정보는 암호화해 이 기기에만 저장하고 서버에는 저장하지 않습니다.{" "}<a href="/privacy" style={{ color: "inherit", textDecoration: "underline" }}>개인정보처리방침</a></small>
       </div>
     </div>
   );

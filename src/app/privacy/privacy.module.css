@@ -1,0 +1,10 @@
+/* 기기별 디자인(번들)을 쓰지 않는 독립 페이지라 스타일도 따로 둔다 */
+.page { position: fixed; inset: 0; overflow: auto; background: #fff; color: #1b1b1b; color-scheme: light; font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+.page main { box-sizing: border-box; max-width: 680px; margin: 0 auto; padding: calc(32px + env(safe-area-inset-top, 0px)) 20px calc(64px + env(safe-area-inset-bottom, 0px)); }
+.page a { color: #005fb8; text-underline-offset: 2px; }
+.page h1 { margin: 24px 0 0; font-size: 28px; line-height: 36px; }
+.page h2 { margin: 40px 0 0; font-size: 20px; line-height: 28px; }
+.page p { margin: 12px 0 0; }
+.page ul { margin: 12px 0 0; padding-left: 20px; }
+.page li + li { margin-top: 8px; }
+.page .date { margin-top: 8px; color: #5d5d5d; }
